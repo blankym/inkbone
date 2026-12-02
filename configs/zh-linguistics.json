@@ -193,6 +193,24 @@
       "category": "reaction_cliche",
       "scope": "narration",
       "pattern": "差点一口[^，。\\r\\n]{1,8}呛[着住][^。\\r\\n]{0,36}(?:小声|低声|压低声音|暗自)(?:嘀咕|嘟囔|念叨)"
+    },
+    {
+      "id": "cliche_gasp_thigh_slap",
+      "category": "reaction_cliche",
+      "scope": "narration",
+      "pattern": "倒吸了?一口(?:凉气|冷气)|(?:半晌|猛地|忽然|突然|啪地)一拍大腿"
+    },
+    {
+      "id": "cliche_silent_pin_drop",
+      "category": "stage_cliche",
+      "scope": "narration",
+      "pattern": "(?:屋里|室内|场中|四周|全场|会议室里?|大堂里?|厅内|院里)静得(?:连|能|只)?(?:听见|听到)[^。！？\\r\\n]{1,20}(?:声|响|呼吸|心跳|跳秒|落针)|落针可闻"
+    },
+    {
+      "id": "cliche_flat_calm_tag",
+      "category": "micro_acting",
+      "scope": "narration",
+      "pattern": "(?:语气|神色|表情)(?:极其|异常|十分|依旧|很是)?平静(?:地?(?:说道|开口|道|应道|回道))?(?=[。，：]|$)|屏住呼吸[，,]\\s*[^。！？\\r\\n]{1,22}(?:擦|刮|切|挑|拨|刺|推|按)了[一二两三四五半][下刀针寸分圈]"
     }
   ],
   "dialogueHygieneRules": [
@@ -228,6 +246,24 @@
       "scaleUnitChars": 4500,
       "review": "semantic",
       "pattern": "不是[^，。！？]{2,20}，而是[^。！？]{2,24}"
+    },
+    {
+      "id": "sym_not_like_but_like",
+      "family": "not_is",
+      "blockingMinHits": 3,
+      "scaleUnitChars": 4500,
+      "review": "semantic",
+      "scope": "narration",
+      "pattern": "不像(?:是)?[^，。！？\\r\\n]{1,18}[，,]\\s*(?:倒像|反倒像|更像)(?:是)?[^。！？\\r\\n]{2,22}"
+    },
+    {
+      "id": "sym_bare_not_is",
+      "family": "not_is",
+      "blockingMinHits": 3,
+      "scaleUnitChars": 4500,
+      "review": "semantic",
+      "scope": "all",
+      "pattern": "不是[^，。！？\\r\\n吗呢吧啊呐我你他她咱们]{2,18}[，,]\\s*是(?:上个?月|去年|当年|因为|由于|靠|凭|新换|暗中|有人|被人)[^。！？\\r\\n吗呢吧啊]{3,28}"
     },
     {
       "id": "sym_surface_essence",
@@ -1057,6 +1093,6 @@
   "goldenOpeningGuard": {
     "windowHan": 380,
     "maxOpeningDialogueDroughtHan": 450,
-    "conflictSignalPattern": "拍|擂|砸|敲|撞|踹|喝道|厉声|暴毙|横死|尸|血|杀|毒|剑|刀|枪|警|炸|逃|死|危|破|碎|灭口|退婚|辞退|停职|被捕"
+    "conflictSignalPattern": "拍|擂|砸|敲|撞|踹|喝道|厉声|暴毙|横死|尸|血|杀|毒|剑|刀|枪|警|炸|逃|死|危|破|碎|灭口|退婚|辞退|停职|被捕|夺|抢|逼|撕|撬|扣死|封账|作废|霸占|截留"
   }
 }

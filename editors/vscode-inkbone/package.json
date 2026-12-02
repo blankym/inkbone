@@ -2,7 +2,7 @@
   "name": "inkbone-vscode",
   "displayName": "InkBone（墨骨）中文小说实时质检",
   "description": "Real-time ESLint-style diagnostics, Quick Fixes, buyout subgenre & era-anachronism checks, commercial signing & offline AIGC window alarms, character ledger Hover cards, and DOCX/TXT exporter for Chinese long-form fiction (zero dependencies).",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "publisher": "blankym",
   "license": "MIT",
   "repository": {

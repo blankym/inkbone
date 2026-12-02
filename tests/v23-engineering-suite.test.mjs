@@ -549,3 +549,110 @@ test("buyout subgenres catch era anachronisms, reject mismatched parent genres, 
   assert.equal(mcpVerify.result.structuredContent.pass, false);
   assert.deepEqual(mcpVerify.result.structuredContent.lostAnchors, ["KeyProp"]);
 });
+
+// 8. v2.3.1 实测校准补丁：对称骨架变体、捧哏静场套词、首字对白慢热诊断文案与年代写实签约词表
+test("v2.3.1 rules catch symmetric/cliche variants while sparing spoken modesty and accurately diagnosing 0-offset dialogue", () => {
+  const hitProse = [
+    "# C3",
+    "\u6307\u5c16\u4f20\u6765\u4e00\u4e1d\u6da9\u611f\uff0c\u4e0d\u50cf\u6cb9\u6c61\uff0c\u5012\u50cf\u91d1\u5c5e\u786c\u522e\u3002",
+    "\u201c\u4e0d\u662f\u6e38\u4e1d\u53d7\u6f6e\uff0c\u662f\u4e0a\u4e2a\u6708\u65b0\u6362\u7684\u51b2\u5934\u516c\u5dee\u504f\u4e86\u3002\u201d",
+    "\u97e9\u5e08\u5085\u51d1\u8fd1\u4e00\u770b\uff0c\u5012\u5438\u4e86\u4e00\u53e3\u51c9\u6c14\u3002\u4f1a\u8bae\u5ba4\u91cc\u9759\u5f97\u80fd\u542c\u89c1\u5899\u4e0a\u77f3\u82f1\u949f\u7684\u8df3\u79d2\u58f0\u3002",
+    "\u201c\u7ed9\u6211\u5341\u4e94\u5206\u949f\u3002\u201d\u6797\u5ddd\u8bed\u6c14\u5e73\u9759\u3002\u4ed6\u5c4f\u4f4f\u547c\u5438\uff0c\u987a\u7740\u5185\u68f1\u659c\u64e6\u4e86\u4e09\u4e0b\u3002",
+  ].join("\n\n");
+
+  const report = auditChapterText(hitProse, {
+    genre: "urban-realism",
+    subgenre: "era-1980s",
+    skipLengthGate: true,
+  });
+  const hitIds = new Set(
+    report.surgeryTargets.flatMap((t) => t.issues.map((i) => i.tag))
+  );
+  assert.ok(hitIds.has("sym_not_like_but_like"));
+  assert.ok(hitIds.has("sym_bare_not_is"));
+  assert.ok(hitIds.has("cliche_gasp_thigh_slap"));
+  assert.ok(hitIds.has("cliche_silent_pin_drop"));
+  assert.ok(hitIds.has("cliche_flat_calm_tag"));
+
+  // 负向干扰测试：引号内口语谦辞、反问句及引号内转述不误报上述规则
+  const safeProse =
+    "# C3\n\n\u201c\u4e0d\u662f\u6211\u4e0d\u7ed9\u7559\u60c5\u9762\uff0c\u8fd9\u4e0d\u662f\u8001\u5f20\u5417\uff1f\u201d\u4ed6\u4f4e\u58f0\u8bf4\uff1a\u201c\u5916\u5934\u8bf4\u6709\u4eba\u5012\u5438\u4e86\u4e00\u53e3\u51c9\u6c14\u3002\u201d\n";
+  const safeReport = auditChapterText(safeProse, {
+    genre: "urban-realism",
+    subgenre: "era-1980s",
+    skipLengthGate: true,
+  });
+  const safeIds = new Set(
+    safeReport.surgeryTargets.flatMap((t) => t.issues.map((i) => i.tag))
+  );
+  assert.equal(safeIds.has("sym_not_like_but_like"), false);
+  assert.equal(safeIds.has("sym_bare_not_is"), false);
+  assert.equal(safeIds.has("cliche_gasp_thigh_slap"), false);
+
+  // 首字左引号（firstDialogueAtHan === 0）且缺乏冲突词时，诊断文案应明确指出 lacks acute conflict signals 而非 lacks dialogue
+  const filler = "\u7a97\u5916\u6811\u53f6\u843d\u4e86\u6ee1\u9662\u5b50\uff0c\u98ce\u5439\u8fc7\u667e\u8863\u7ef3\u8f7b\u8f7b\u6643\u52a8\u3002";
+  const softOpening = [
+    "# C1",
+    "\u201c\u536b\u4e1c\uff0c\u4eca\u513f\u5929\u51c9\uff0c\u559d\u53e3\u70ed\u8336\u518d\u6162\u6162\u804a\u5bb6\u5e38\u5427\u3002\u201d",
+    ...Array.from({ length: 20 }, () => filler),
+  ].join("\n\n");
+  const softAudit = auditChapterText(softOpening, {
+    genre: "urban-realism",
+    goldenThree: true,
+    skipLengthGate: true,
+  });
+  const goldenHit = softAudit.surgeryTargets
+    .flatMap((t) => t.issues)
+    .find((i) => i.tag === "golden_opening_slow_start");
+  assert.ok(goldenHit);
+  assert.match(goldenHit.detail, /has dialogue \(at 0 Han\) but lacks acute conflict signals/);
+
+  // 首字左引号且包含写实剥夺冲突词时正常放行
+  const sharpOpening = [
+    "# C1",
+    "\u201c\u8fc7\u4e86\u4e94\u70b9\u5c01\u8d26\uff0c\u4f60\u7238\u7559\u4e0b\u7684\u9876\u66ff\u6307\u6807\u548c\u629a\u6064\u91d1\u5168\u6263\u6b7b\u4f5c\u5e9f\uff0c\u8c01\u62a2\u90fd\u6ca1\u7528\u3002\u201d",
+    ...Array.from({ length: 20 }, () => filler),
+  ].join("\n\n");
+  const sharpAudit = auditChapterText(sharpOpening, {
+    genre: "urban-realism",
+    goldenThree: true,
+    skipLengthGate: true,
+  });
+  const sharpGolden = sharpAudit.surgeryTargets
+    .flatMap((t) => t.issues)
+    .find((i) => i.tag === "golden_opening_slow_start");
+  assert.equal(sharpGolden, undefined);
+
+  // 年代写实爽文黄金三章签约联检：识别认栽欠条、认怂赔罪、抓现行、破格晋升三级工与抚恤金承诺词
+  const eraArc = evaluateMultiChapterSigning(
+    [
+      {
+        name: "ch01.md",
+        text: Array.from(
+          { length: 12 },
+          () => "\u4e8c\u53d4\u62a2\u8d70\u9876\u66ff\u6307\u6807\u9738\u5360\u629a\u6064\u91d1\uff0c\u59b9\u59b9\u54b3\u8840\u65ad\u836f\u6d3b\u4e0d\u8fc7\u4eca\u665a\uff01\u4ed6\u6495\u788e\u5047\u5355\u903c\u4e8c\u53d4\u8ba4\u683d\u7acb\u4e0b\u6b20\u6761\u5b57\u636e\uff01"
+        ).join("\n\n"),
+      },
+      {
+        name: "ch02.md",
+        text: Array.from(
+          { length: 12 },
+          () => "\u5802\u5f1f\u8e39\u95e8\u62a2\u7bb1\uff0c\u4e8c\u5a76\u5f53\u4f17\u8ba4\u6002\u8d54\u7f6a\uff01\u8f66\u95f4\u7ec4\u957f\u800d\u9634\u62db\u88ab\u6293\u73b0\u884c\uff0c\u6e2f\u5546\u9000\u5355\u5371\u5728\u65e6\u5915\uff01"
+        ).join("\n\n"),
+      },
+      {
+        name: "ch03.md",
+        text: Array.from(
+          { length: 12 },
+          () => "\u6b7b\u8868\u6551\u6d3b\uff0c\u6e2f\u5546\u8ffd\u52a0\u52a0\u8ba2\u4e94\u767e\u53ea\u5916\u6c47\u5238\u5927\u5355\uff0c\u5382\u957f\u62cd\u677f\u7834\u683c\u664b\u5347\u4e09\u7ea7\u5de5\u843d\u5165\u653b\u5173\u7ec4\u6b63\u5f0f\u7f16\uff0c\u5978\u4eba\u505c\u804c\u6e05\u9000\u8d26\u6e05\u4e24\u6e05\uff01"
+        ).join("\n\n"),
+      },
+    ],
+    {
+      blurbText: "\u7236\u4eb2\u75c5\u901d\u7559\u4e0b\u9876\u66ff\u6307\u6807\u548c\u56db\u767e\u4e8c\u5341\u5757\u629a\u6064\u91d1\uff0c\u51ed\u4fee\u8868\u624b\u827a\u6323\u5916\u6c47\u5238\u5357\u4e0b\u6c99\u5934\u89d2\u3002",
+    }
+  );
+  assert.equal(eraArc.pass, true);
+  assert.equal(eraArc.portfolioIssues.length, 0);
+  assert.ok(eraArc.arcSummary.fulfilledPromisesAcrossArc.length >= 2);
+});

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.3.1 — 2026-12
+
+### 实测校准补丁与缺陷修复（源自黄金三章盲测与朱雀 A/B 对照复盘 · 完全向后兼容 v2.3.0）
+- **补齐否定对称判断变体拦截（`sym_not_like_but_like` & `sym_bare_not_is`）**：
+  - `configs/zh-linguistics.json` 对称骨架新增 `不像A，倒像/更像B` 与纠正剖析式 `不是A，是（上个月/因为/新换……）B`，并入 `not_is` 家族统一计入密度升级门禁，同时豁免口语谦辞（`不是我不给留情面`）与日常反问句。
+- **补齐捧哏套词、换皮静场句与慢镜尾缀拦截**：
+  - `forbiddenCliches` 新增叙述层规则 `cliche_gasp_thigh_slap`（`倒吸一口凉气 / 猛地一拍大腿`）、`cliche_silent_pin_drop`（`会议室里静得能听见……声 / 落针可闻`）与 `cliche_flat_calm_tag`（`语气平静` 句尾标签及 `屏住呼吸……擦/刮/切了三下` 慢镜拆解）。
+- **升级 Stage 2 / Stage 3d / Stage 4 提示词（破除“行业装逼八步曲”与单人百字机理科普）**：
+  - `prompts/02-paratactic-renderer.md`、`prompts/09-human-ear-reviewer.md` 与 `prompts/03-targeted-rewriter.md` 明确禁止“配角惊呼捧哏 → 主角独白背诵百字完整物理/医理故障闭环 → 静场听钟声 → 旁白出面解说绝活难度”高可预测模板，要求分一半病因由在场内行配角自行顿悟接话。
+- **扩充写实/年代商业爽点与承诺锚点词表（`signing-guard`）**：
+  - `src/core/signing-guard.mjs` 在保持零汉字字面量（纯 Unicode 转义）的前提下，为 `RE_PROGRESSION_PAYOFF`、`RE_COUNTER_PAYOFF` 与 `extractPromiseKeywords` 补入写实年代与职场打脸进阶信号（`三级工/破格/转正/攻关组/认怂/赔罪/欠条/停职/清退/抚恤金/顶替/粮票/外汇券`），消除年代写实爽文在多章 `signing-check` 中的反杀/晋升漏计。
+- **修复 `golden_opening_slow_start` 首字对白诊断文案假阳性**：
+  - 修复 `src/core/auditor.mjs` 在首屏已含对白（如 `firstDialogueAtHan === 0`）但因缺乏冲突词触发慢热提示时，仍硬编码输出 `lacks dialogue (first dialogue at 0 Han)` 的自相矛盾描述，并同步扩充 `goldenOpeningGuard` 写实剥夺冲突动词。
+
 ## 2.3.0 — 2026-12
 
 ### 新增与改进（源自长篇连载与买量新书实战的五大工程升级 · 完全向后兼容 v2.x）

@@ -28,13 +28,13 @@ const RE_VISCERAL_PULSE =
 const RE_LEISURE_STAGE =
   /\u55d1\u8d77?\u74dc\u5b50|\u559d\u4e86?\u53e3(?:\u51c9\u6c34|\u51c9\u8336|\u8336\u6c34)|\u5012\u4e86?\u7eb8\u676f|\u62ff\u62b9\u5e03\u64e6|\u6162\u60a0\u60a0/gu;
 
-// 6. 序列/战力/核心战利品晋升锚点（用于黄金三章升级链校验：序列/阶/重/层/级/突破/觉醒/晋升/吸收/面板/源质/晶核/基因）
+// 6. 序列/战力/职级/核心战利品晋升锚点（兼顾高武序列与写实年代职级晋升：序列/阶/重/突破/觉醒/晋升/三级工/破格/转正/提拔/攻关组/正式编/加订/追加）
 const RE_PROGRESSION_PAYOFF =
-  /\u5e8f\u5217|\u4e00\u9636|\u4e8c\u9636|\u4e00\u91cd|\u4e8c\u91cd|\u7a81\u7834|\u89c9\u9192|\u664b\u5347|\u541e\u566c|\u5438\u6536|\u6e90\u8d28|\u6676\u6838|\u57fa\u56e0|\u8bcd\u6761|\u6743\u9650|\u6c14\u8840|\u5200\u610f|\u6218\u529b/gu;
+  /\u5e8f\u5217|\u4e00\u9636|\u4e8c\u9636|\u4e00\u91cd|\u4e8c\u91cd|\u7a81\u7834|\u89c9\u9192|\u664b\u5347|\u541e\u566c|\u5438\u6536|\u6e90\u8d28|\u6676\u6838|\u57fa\u56e0|\u8bcd\u6761|\u6743\u9650|\u6c14\u8840|\u5200\u610f|\u6218\u529b|\u4e09\u7ea7\u5de5|\u4e94\u7ea7\u5de5|\u516b\u7ea7\u5de5|\u7834\u683c|\u8f6c\u6b63|\u63d0\u62d4|\u5347\u804c|\u653b\u5173\u7ec4|\u6b63\u5f0f\u7f16|\u52a0\u8ba2|\u8ffd\u52a0/gu;
 
-// 7. 反杀爽点与实质战利品兑现信号（反杀/毙命/斩杀/轰杀/震碎/到账/战利品/搜出/跪下/求饶/破局/破限）
+// 7. 反杀爽点与实质战利品/打脸追赃兑现信号（兼顾生死反杀与写实追责：反杀/毙命/到账/认怂/认栽/赔罪/欠条/字据/停职/清退/开除/撤职/抓现行/账清/两清）
 const RE_COUNTER_PAYOFF =
-  /\u53cd\u6740|\u6bd9\u547d|\u65a9\u6740|\u8f70\u6740|\u9707\u788e|\u5230\u8d26|\u6218\u5229\u54c1|\u641c\u51fa|\u8dea\u4e0b|\u6c42\u9976|\u7834\u5c40|\u7834\u9650/gu;
+  /\u53cd\u6740|\u6bd9\u547d|\u65a9\u6740|\u8f70\u6740|\u9707\u788e|\u5230\u8d26|\u6218\u5229\u54c1|\u641c\u51fa|\u8dea\u4e0b|\u6c42\u9976|\u7834\u5c40|\u7834\u9650|\u8ba4\u6002|\u8ba4\u683d|\u8d54\u7f6a|\u8d54\u793c|\u6b20\u6761|\u5b57\u636e|\u505c\u804c|\u6e05\u9000|\u5f00\u9664|\u64a4\u804c|\u6293\u73b0\u884c|\u8d26\u6e05|\u4e24\u6e05/gu;
 
 // 8. 跨章假断章泄气信号（第二天清晨/一觉睡到/伸了个懒腰/阳光洒进/风平浪静/虚惊一场/误会一场）
 const RE_MORNING_DEFUSION =
@@ -92,9 +92,9 @@ export function extractSigningParagraphs(rawContent) {
 export function extractPromiseKeywords(blurbText) {
   if (!blurbText) return [];
   const candidates = [];
-  // 提取简介中引号或冒号后极具画面感的双字至四字实词锚点（如玉镯/黑头发/网约车/极寒/序列/晶核/防空洞/血月）
+  // 提取简介中极具画面感的双字至四字实词锚点（兼顾高武末世、都市奇幻与年代商战核心承诺词）
   const anchorRe =
-    /\u7389\u956f|\u9ed1\u5934\u53d1|\u7f51\u7ea6\u8f66|\u9b3c\u5e02|\u9632\u7a7a\u6d1e|\u9ed1\u767d\u5c0f?\u7535\u89c6|\u6781\u5bd2|\u8840\u6708|\u517d\u6f6e|\u5c38\u6f6e|\u5e8f\u5217|\u6676\u6838|\u907f\u96be\u6240|\u5f02\u517d|\u8be1\u5f02|\u526f\u672c/gu;
+    /\u7389\u956f|\u9ed1\u5934\u53d1|\u7f51\u7ea6\u8f66|\u9b3c\u5e02|\u9632\u7a7a\u6d1e|\u9ed1\u767d\u5c0f?\u7535\u89c6|\u6781\u5bd2|\u8840\u6708|\u517d\u6f6e|\u5c38\u6f6e|\u5e8f\u5217|\u6676\u6838|\u907f\u96be\u6240|\u5f02\u517d|\u8be1\u5f02|\u526f\u672c|\u629a\u6064\u91d1|\u9876\u66ff|\u7cae\u7968|\u4f9b\u9500\u793e|\u5916\u6c47\u5238|\u6c99\u5934\u89d2/gu;
   const matches = String(blurbText).match(anchorRe) || [];
   for (const m of matches) {
     if (!candidates.includes(m)) candidates.push(m);

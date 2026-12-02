@@ -1037,10 +1037,14 @@ export function auditChapterText(rawContent, options = {}) {
     )
   );
   if (goldenOpeningReport && goldenOpeningReport.slowStart) {
+    // 区分“首屏无对白且长跨度干旱”与“已有对白但缺乏即时危机冲突信号”两类慢热原因，避免对首字左引号误报 lacks dialogue
+    const goldenSummary = goldenOpeningReport.hasOpeningDialogue
+      ? `first ${goldenOpeningReport.windowHan} Han has dialogue (at ${goldenOpeningReport.firstDialogueAtHan} Han) but lacks acute conflict signals (${goldenOpeningReport.conflictSignalHits}/2)`
+      : `first ${goldenOpeningReport.windowHan} Han lacks dialogue (first dialogue at ${goldenOpeningReport.firstDialogueAtHan} Han)`;
     registerLineIssue(
       goldenOpeningReport.line || 1,
       "golden_opening_slow_start",
-      `first ${goldenOpeningReport.windowHan} Han lacks dialogue (first dialogue at ${goldenOpeningReport.firstDialogueAtHan} Han)`,
+      goldenSummary,
       { layer: "universal", level: "advisory", review: "semantic" }
     );
   }

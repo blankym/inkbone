@@ -216,7 +216,7 @@ test("MCP server exposes 14 tools and 10 prompts including signing, ear-review, 
     method: "initialize",
     params: { protocolVersion: "2024-11-05" },
   });
-  assert.equal(initReply.result.serverInfo.version, "2.3.0");
+  assert.equal(initReply.result.serverInfo.version, "2.3.1");
 
   const sssPair = calibrationSamples.pairs[0];
   const callReply = handleMcpMessage({
@@ -256,7 +256,7 @@ test("CLI version and aigc-check command work end-to-end", () => {
   const verOut = execFileSync(process.execPath, [cliPath, "--version"], {
     encoding: "utf8",
   }).trim();
-  assert.equal(verOut, "inkbone 2.3.0");
+  assert.equal(verOut, "inkbone 2.3.1");
 
   const evalSeedDir = path.resolve(rootDir, "benchmarks/eval-set");
   if (fs.existsSync(evalSeedDir)) {
@@ -474,7 +474,7 @@ test("VS Code extension v2.3.0 manifest and buildEditorDiagnostics honor explici
   const vsPkg = JSON.parse(
     fs.readFileSync(path.resolve(rootDir, "editors/vscode-inkbone/package.json"), "utf8")
   );
-  assert.equal(vsPkg.version, "2.3.0");
+  assert.equal(vsPkg.version, "2.3.1");
   const props = vsPkg.contributes.configuration.properties;
   assert.equal(props["inkbone.subgenre"].type, "string");
   assert.equal(props["inkbone.goldenThree"].type, "boolean");

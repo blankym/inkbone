@@ -24,7 +24,7 @@
 - `NARRATIVE_FILLER`：按“晚进早出”原则直接整句删掉送客寒暄、说书人感叹与“免得……”式解释尾巴。
 - `PRONOUN_HEAD_STREAK` / `OPENING_PATTERN_STREAK`：连续 3 段同一种起头（“他/她……”、先动作后补主语、整段无主语、主角名）时，换掉其中一两段的起头方式，比如用环境声响、对手的动作或直接用人名起笔。不要为了避开“他”把每段都改成无主语。
 - `SUBJECT_AMBIGUITY`：上一句以别的角色开头，这一句省略了主语，读者会把动作算到那个角色头上。在这一句补上人名或“他/她”；`scope: next-paragraph` 的命中先读一遍上下文，确实不会读错可以不改。
-- `FORBIDDEN_AI_CLICHE` / `MECHANICAL_SYMMETRIC_SKELETON` / `RHETORICAL_AI_PATTERN` / `EM_DASH_OVERUSE`：拆掉网文预制词与高频“不是A，而是B / 是A，不是B”、音量反差腔、否定排比和章尾 600 字预告/总结腔，改写为场景独有的物理细节与动作停顿。
+- `FORBIDDEN_AI_CLICHE` / `MECHANICAL_SYMMETRIC_SKELETON` / `RHETORICAL_AI_PATTERN` / `EM_DASH_OVERUSE`：拆掉网文预制词（含`倒吸一口凉气/猛地一拍大腿/静得能听见…声/语气平静`）与高频“不是A，而是B / 不像A，倒像B / 不是A，是B”、音量反差腔、否定排比和章尾 600 字预告/总结腔，改写为场景独有的物理细节与行家当面拆解互动。
 - `PROSE_DENSITY_TIC`：逐处核对密度提示（动作清单、叙述短词引号强调、套式身体反应、`V了一下`微动作、论文推理链），**同时注意 `tic_overcompressed_prose` / `tic_low_connective_density` 反向守卫，严禁把文本脱水成无连接电报体**；确有叙事功能的作者特选表达，可按精准字面量登记到书目录 `.inkbone-whitelist` 或 `novel.json` 的 `whitelistLiterals`。
 - `DIALOGUE_PUNCTUATION_ERROR`：修正居中提示语误用冒号、句末句号漏在引号外，以及同段内反复出现`动作。“台词。”`（`dialogue_period_before_quote`）的生硬切句——改为冒号引出，或将台词独立成段。
 - `AIGC_WINDOW_RISK` / `CADENCE_TEMPLATE_MONOTONY` / `TELEGRAPHIC_MODIFIER_STUFFING`（开启 `--aigc-guard` 或运行 `aigc-check` 命中时）：这只是烟雾报警器，不预测外部检测分：先用读者的眼光把命中窗口读一遍，确实别扭才改，报警清零即停，不为压分改写通顺段落。改的时候**严守以下三条“防越改越假”铁律**：

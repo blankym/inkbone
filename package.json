@@ -1,6 +1,6 @@
 {
   "name": "inkbone",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Zero-dependency Chinese long-form fiction engineering suite: Agent Skill, full MCP server (14 tools/10 prompts/11 resources), atomic project renamer, targeted rewrite diff guard, Golden-Three arc & commercial signing guard, volume archiver, buyout subgenre packs, Browser Doctor & VS Code linter.",
   "type": "module",
   "bin": {

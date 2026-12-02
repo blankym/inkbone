@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js >= 18 (zero third-party dependencies)
 metadata:
   author: blankym
-  version: "2.3.0"
+  version: "2.3.1"
   repository: https://github.com/blankym/inkbone
 ---
 
