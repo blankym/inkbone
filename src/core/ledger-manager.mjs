@@ -239,11 +239,29 @@ export function validateLedger(ledger, options = {}) {
     });
   }
 
-  // 6. 核查跨章可量化资源流水（resourceDeltas）的单章加减算术与跨章期初/期末余额守恒
+  // 6. 核查跨章可量化资源流水（resourceDeltas）的单章加减算术与跨章期初/期末余额守恒（兼容已封账旧卷的期末余额种子）
   const sortedChObjs = [...chapters]
     .filter((c) => c && Number.isFinite(Number(c.chapterNumber)))
     .sort((a, b) => Number(a.chapterNumber) - Number(b.chapterNumber));
   const lastResourceBalance = new Map();
+  const sortedVols = [...(Array.isArray(ledger.volumeSummaries) ? ledger.volumeSummaries : [])]
+    .filter((v) => v && Number.isFinite(Number(v.toChapter)))
+    .sort((a, b) => Number(a.toChapter) - Number(b.toChapter));
+  const firstActiveChap =
+    sortedChObjs.length > 0 ? Number(sortedChObjs[0].chapterNumber) : Number.MAX_SAFE_INTEGER;
+  for (const vol of sortedVols) {
+    if (vol.closingResourceBalances && typeof vol.closingResourceBalances === "object") {
+      for (const [resName, rec] of Object.entries(vol.closingResourceBalances)) {
+        const seedChap = Number(rec?.chapterNumber ?? vol.archivedThroughChapter ?? vol.toChapter);
+        if (rec && Number.isFinite(Number(rec.after)) && seedChap < firstActiveChap) {
+          lastResourceBalance.set(resName, {
+            chapterNumber: seedChap,
+            after: Number(rec.after),
+          });
+        }
+      }
+    }
+  }
   const resourceMismatches = [];
 
   for (const ch of sortedChObjs) {
@@ -371,6 +389,7 @@ export function applyChapterSettlement(ledger, patch) {
     chapterAdded: false,
     chapterUpdated: false,
     updatedCharacters: [],
+    reawakenedCharacters: [],
     addedCharacters: [],
     addedForeshadowing: [],
     updatedForeshadowing: [],
@@ -437,15 +456,26 @@ export function applyChapterSettlement(ledger, patch) {
     diff.chapterAdded = true;
   }
 
-  // 2. 合并角色 8 字段快照增量
+  // 2. 合并角色 8 字段快照增量（若角色此前在分卷封账中休眠，自动从 dormantCharacterSnapshots 无损唤醒恢复历史底账）
   const charUpdates = patch.characterUpdates;
   if (charUpdates && typeof charUpdates === "object" && !Array.isArray(charUpdates)) {
     for (const [charName, delta] of Object.entries(charUpdates)) {
       if (!charName || !delta || typeof delta !== "object") continue;
-      const prevSnap =
-        next.characterSnapshots[charName] && typeof next.characterSnapshots[charName] === "object"
-          ? next.characterSnapshots[charName]
-          : { name: charName };
+      let prevSnap = { name: charName };
+      if (
+        next.characterSnapshots[charName] &&
+        typeof next.characterSnapshots[charName] === "object"
+      ) {
+        prevSnap = next.characterSnapshots[charName];
+      } else if (
+        next.dormantCharacterSnapshots &&
+        typeof next.dormantCharacterSnapshots === "object" &&
+        next.dormantCharacterSnapshots[charName]
+      ) {
+        prevSnap = next.dormantCharacterSnapshots[charName];
+        delete next.dormantCharacterSnapshots[charName];
+        diff.reawakenedCharacters.push(charName);
+      }
       const mergedSnap = {
         ...prevSnap,
         ...delta,
@@ -839,5 +869,259 @@ export function buildLedgerBackfillPrompts(chapterEntries, ledger = {}, options 
       Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
         ? batches.slice(0, Number(options.limit))
         : batches,
+  };
+}
+
+// 百万字长篇分卷封账与休眠龙套归档引擎：将已完结旧卷章节压缩为卷级摘要、归档长期未出场龙套并保留防诈尸与跨卷余额种子
+export function sealLedgerVolume(ledger, options = {}) {
+  if (!ledger || typeof ledger !== "object" || Array.isArray(ledger)) {
+    throw new Error("Valid ledger object is required for sealLedgerVolume.");
+  }
+  const volumeNumber = Number(options.volumeNumber ?? options.volume);
+  if (!Number.isFinite(volumeNumber) || volumeNumber < 1) {
+    throw new Error("sealLedgerVolume requires a positive integer volumeNumber.");
+  }
+
+  const allChapters = [...(Array.isArray(ledger.chapters) ? ledger.chapters : [])]
+    .filter((c) => c && Number.isFinite(Number(c.chapterNumber)))
+    .sort((a, b) => Number(a.chapterNumber) - Number(b.chapterNumber));
+
+  const fromChapter =
+    options.fromChapter != null && Number.isFinite(Number(options.fromChapter))
+      ? Number(options.fromChapter)
+      : allChapters.length > 0
+        ? Number(allChapters[0].chapterNumber)
+        : 1;
+  const toChapter = Number(options.toChapter);
+  if (!Number.isFinite(toChapter) || toChapter < fromChapter) {
+    throw new Error(
+      `Invalid chapter range [${fromChapter}, ${options.toChapter}] for sealLedgerVolume.`
+    );
+  }
+
+  const force = Boolean(options.force);
+  const keepRecentChapters =
+    options.keepRecentChapters !== undefined && Number.isFinite(Number(options.keepRecentChapters))
+      ? Math.max(0, Math.floor(Number(options.keepRecentChapters)))
+      : 3;
+  const dormantAfterChapters =
+    options.dormantAfterChapters !== undefined &&
+    Number.isFinite(Number(options.dormantAfterChapters))
+      ? Math.max(1, Math.floor(Number(options.dormantAfterChapters)))
+      : 25;
+
+  const inRangeChapters = allChapters.filter((c) => {
+    const n = Number(c.chapterNumber);
+    return n >= fromChapter && n <= toChapter;
+  });
+  if (inRangeChapters.length === 0) {
+    throw new Error(
+      `No chapters found in ledger within range [${fromChapter}, ${toChapter}].`
+    );
+  }
+
+  // 显式封账契约（fail-closed）：未强制时，禁止对摘要空白的半成品章节或已逾期未收的短线道具直接封账
+  if (!force) {
+    const emptySummaries = inRangeChapters
+      .filter((c) => !c.coreSummary || !String(c.coreSummary).trim())
+      .map((c) => Number(c.chapterNumber));
+    if (emptySummaries.length > 0) {
+      throw new Error(
+        `Refusing to seal volume ${volumeNumber}: chapter(s) [${emptySummaries.join(", ")}] have empty coreSummary (settle first or pass force).`
+      );
+    }
+
+    const propPool = [
+      ...(Array.isArray(ledger.foreshadowing) ? ledger.foreshadowing : []),
+      ...(Array.isArray(ledger.tacticalProps) ? ledger.tacticalProps : []),
+    ];
+    const unresolvedDue = propPool.filter((item) => {
+      if (!item || typeof item !== "object") return false;
+      if (CLOSED_FORESHADOW_STATUSES.has(String(item.status || "").toLowerCase())) return false;
+      if (String(item.status || "").toLowerCase() === "resolved") return false;
+      const due =
+        item.mustResolveByChapter != null
+          ? Number(item.mustResolveByChapter)
+          : item.shortTerm && item.targetChapter != null
+            ? Number(item.targetChapter)
+            : null;
+      return due !== null && Number.isFinite(due) && due <= toChapter;
+    });
+    if (unresolvedDue.length > 0) {
+      throw new Error(
+        `Refusing to seal volume ${volumeNumber}: ${unresolvedDue.length} tactical prop(s) due by chapter ${toChapter} remain unresolved (${unresolvedDue.map((p) => p.id || p.anchorTerm || p.clue).join(", ")}).`
+      );
+    }
+  }
+
+  const next = cloneJson(ledger);
+  if (!Array.isArray(next.volumeSummaries)) next.volumeSummaries = [];
+  if (!next.archivedVolumes || typeof next.archivedVolumes !== "object") {
+    next.archivedVolumes = {};
+  }
+  if (!next.dormantCharacterSnapshots || typeof next.dormantCharacterSnapshots !== "object") {
+    next.dormantCharacterSnapshots = {};
+  }
+
+  // 1. 计算本卷期初至期末的资源流水终态种子（确保后续卷 validateLedger 跨卷余额核对不断链）
+  const closingResourceBalances = {};
+  const archiveCutoff = toChapter - keepRecentChapters;
+  for (const ch of inRangeChapters) {
+    const chNum = Number(ch.chapterNumber);
+    if (chNum > archiveCutoff) continue;
+    if (ch.resourceDeltas && typeof ch.resourceDeltas === "object") {
+      for (const [resName, rec] of Object.entries(ch.resourceDeltas)) {
+        if (rec && Number.isFinite(Number(rec.after))) {
+          closingResourceBalances[resName] = {
+            chapterNumber: chNum,
+            after: Number(rec.after),
+          };
+        }
+      }
+    }
+  }
+
+  // 2. 生成或写入本卷摘要记录
+  const totalHan = inRangeChapters.reduce(
+    (acc, c) => acc + (Number.isFinite(Number(c.hanCount)) ? Number(c.hanCount) : 0),
+    0
+  );
+  const autoMilestones = inRangeChapters
+    .filter(
+      (_, idx) =>
+        inRangeChapters.length <= 6 ||
+        idx === 0 ||
+        idx === Math.floor(inRangeChapters.length / 2) ||
+        idx === inRangeChapters.length - 1
+    )
+    .map((c) => `Ch${c.chapterNumber}${c.title ? `(${c.title})` : ""}: ${String(c.coreSummary || "").trim()}`);
+
+  const summaryText =
+    typeof options.summary === "string" && options.summary.trim()
+      ? options.summary.trim()
+      : autoMilestones.join(" | ");
+
+  const resolvedFsIds = (Array.isArray(next.foreshadowing) ? next.foreshadowing : [])
+    .filter(
+      (f) =>
+        f &&
+        CLOSED_FORESHADOW_STATUSES.has(f.status) &&
+        f.paidOffChapter != null &&
+        Number(f.paidOffChapter) >= fromChapter &&
+        Number(f.paidOffChapter) <= toChapter
+    )
+    .map((f) => f.id || f.clue)
+    .filter(Boolean);
+
+  const volEntry = {
+    volumeNumber,
+    title: typeof options.title === "string" && options.title.trim() ? options.title.trim() : `Volume ${volumeNumber}`,
+    fromChapter,
+    toChapter,
+    chapterCount: inRangeChapters.length,
+    totalHan,
+    summary: summaryText,
+    resolvedForeshadowingIds: resolvedFsIds,
+    closingResourceBalances,
+    sealedAt: options.now ? String(options.now) : new Date().toISOString(),
+  };
+
+  const existingVolIdx = next.volumeSummaries.findIndex(
+    (v) => v && Number(v.volumeNumber) === volumeNumber
+  );
+  if (existingVolIdx >= 0) {
+    next.volumeSummaries[existingVolIdx] = volEntry;
+  } else {
+    next.volumeSummaries.push(volEntry);
+    next.volumeSummaries.sort((a, b) => Number(a.volumeNumber) - Number(b.volumeNumber));
+  }
+
+  // 3. 归档旧章明细并保留最近 keepRecentChapters 章在活跃 chapters[] 中供无缝跨卷衔接
+  const volKey = `vol_${volumeNumber}`;
+  const archivedChapters = [];
+  const retainedChapters = [];
+  for (const ch of next.chapters || []) {
+    const n = Number(ch?.chapterNumber);
+    if (Number.isFinite(n) && n >= fromChapter && n <= archiveCutoff) {
+      archivedChapters.push(ch);
+    } else {
+      retainedChapters.push(ch);
+    }
+  }
+  if (options.pruneChapters !== false && archivedChapters.length > 0) {
+    next.archivedVolumes[volKey] = archivedChapters;
+    next.chapters = retainedChapters;
+  }
+
+  // 4. 休眠长期未出场的边缘龙套快照（保留主角、活跃伏笔关联人，并将已阵亡角色先固化进 deceasedCharacters 防诈尸）
+  const protagonistSet = new Set(extractProtagonistNames(next));
+  const activeForeshadowText = (Array.isArray(next.foreshadowing) ? next.foreshadowing : [])
+    .filter((f) => f && !CLOSED_FORESHADOW_STATUSES.has(f.status))
+    .map((f) => `${f.anchorTerm || ""} ${f.clue || ""} ${f.description || ""} ${f.notes || ""}`)
+    .join(" ");
+
+  const inactiveStatuses = new Set(["deceased", "dead", "exited", "killed"]);
+  const deceasedList = Array.isArray(next.deceasedCharacters)
+    ? [...next.deceasedCharacters]
+    : [];
+  const existingDeceasedNames = new Set(
+    deceasedList.map((d) => (typeof d === "string" ? d : d?.name)).filter(Boolean)
+  );
+
+  const archivedCharacters = [];
+  if (next.characterSnapshots && typeof next.characterSnapshots === "object") {
+    for (const [key, snap] of Object.entries(next.characterSnapshots)) {
+      if (!snap || typeof snap !== "object") continue;
+      const name = String(snap.name || key).trim();
+      if (protagonistSet.has(key) || protagonistSet.has(name)) continue;
+      if (name && activeForeshadowText.includes(name)) continue;
+
+      const statusLower = String(snap.status || "").toLowerCase();
+      const lastUpd =
+        snap.lastUpdatedChapter != null
+          ? Number(snap.lastUpdatedChapter)
+          : snap.deceasedChapter != null
+            ? Number(snap.deceasedChapter)
+            : null;
+      const isInactive = inactiveStatuses.has(statusLower);
+      const isDormantByAge =
+        lastUpd !== null && toChapter - lastUpd >= dormantAfterChapters;
+
+      if (isInactive && lastUpd !== null && lastUpd <= toChapter) {
+        if (name && !existingDeceasedNames.has(name)) {
+          deceasedList.push({
+            name,
+            status: statusLower,
+            afterChapter: Number(snap.absentAfterChapter ?? snap.deceasedChapter ?? lastUpd),
+          });
+          existingDeceasedNames.add(name);
+        }
+        next.dormantCharacterSnapshots[key] = snap;
+        delete next.characterSnapshots[key];
+        archivedCharacters.push(name || key);
+      } else if (isDormantByAge) {
+        next.dormantCharacterSnapshots[key] = snap;
+        delete next.characterSnapshots[key];
+        archivedCharacters.push(name || key);
+      }
+    }
+  }
+  if (deceasedList.length > 0) {
+    next.deceasedCharacters = deceasedList;
+  }
+
+  return {
+    ledger: next,
+    sealReport: {
+      volumeNumber,
+      title: volEntry.title,
+      fromChapter,
+      toChapter,
+      archivedChapterCount: options.pruneChapters !== false ? archivedChapters.length : 0,
+      retainedChapterCount: next.chapters.length,
+      archivedCharacterCount: archivedCharacters.length,
+      archivedCharacters,
+      resolvedForeshadowingCount: resolvedFsIds.length,
+    },
   };
 }

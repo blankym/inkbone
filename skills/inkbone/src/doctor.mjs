@@ -2,8 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   loadGenresConfig,
+  loadSubgenresConfig,
   loadLinguisticsConfig,
   resolveGenre,
+  resolveSubgenre,
+  splitGenreSubgenreSpec,
 } from "./config-loader.mjs";
 import { auditChapterText } from "./auditor.mjs";
 import { collectTextFiles } from "./calibrator.mjs";
@@ -20,6 +23,23 @@ export function listGenres(customGenresPath = null) {
     defaultPreset: g.defaultPreset,
     registerFormula: g.registerFormula,
     ruleCount: g.compiledRegisterRules.length,
+  }));
+}
+
+// 列出所有二级买量子流派及时代断代词表摘要
+export function listSubgenres(customSubgenresPath = null) {
+  const cfg = loadSubgenresConfig(customSubgenresPath);
+  return Object.values(cfg.subgenres || {}).map((s) => ({
+    id: s.id,
+    parentGenre: s.parentGenre,
+    compositeId: `${s.parentGenre}:${s.id}`,
+    title: s.title,
+    eraWindow: s.eraWindow || null,
+    registerFormula: s.registerFormula,
+    ruleCount:
+      (s.compiledRegisterRules?.length || 0) +
+      (s.compiledClicheRules?.length || 0) +
+      (s.compiledFillerRules?.length || 0),
   }));
 }
 
@@ -145,19 +165,29 @@ export function diagnoseProject(targetPaths, options = {}) {
   const chapInfos = rawEntries.map((e) => e.info);
   const outlineTexts = outlineFiles.map((f) => fs.readFileSync(f, "utf8"));
 
-  const inferred = options.genre
-    ? { genreId: options.genre, matchedSignals: [] }
+  const { genre: explicitGenre, subgenre: explicitSubgenre } = splitGenreSubgenreSpec(
+    options.genre,
+    options.subgenre
+  );
+  const subgenrePack = explicitSubgenre
+    ? resolveSubgenre(explicitSubgenre, explicitGenre, options.subgenresPath)
+    : null;
+  const resolvedGenreInput =
+    explicitGenre || (subgenrePack ? subgenrePack.parentGenre : null);
+
+  const inferred = resolvedGenreInput
+    ? { genreId: resolvedGenreInput, matchedSignals: [] }
     : inferGenreFromTexts(
         [...outlineTexts, ...chapterTexts.slice(0, 5)],
         options.genresPath
       );
-  const genrePack = options.genre
-    ? resolveGenre(options.genre, options.genresPath)
+  const genrePack = resolvedGenreInput
+    ? resolveGenre(resolvedGenreInput, options.genresPath)
     : resolveGenre(inferred.genreId, options.genresPath);
 
   // 未显式指定或从项目配置读取题材时，顺手检查目录内是否存在明确匹配到其他题材的章稿
   const mixedGenreFiles = [];
-  if (!options.genre && sortedFiles.length > 1) {
+  if (!resolvedGenreInput && sortedFiles.length > 1) {
     for (let idx = 0; idx < sortedFiles.length; idx += 1) {
       const single = inferGenreFromTexts([chapterTexts[idx]], options.genresPath);
       if (single.autoDetected && single.genreId !== genrePack.id) {
@@ -234,6 +264,7 @@ export function diagnoseProject(targetPaths, options = {}) {
 
     const audit = auditChapterText(raw, {
       genre: genrePack.id,
+      subgenre: subgenrePack ? subgenrePack.id : undefined,
       presetName: options.presetName || genrePack.defaultPreset,
       customGates: options.customGates || null,
       variant: options.variant || "auto",
@@ -244,6 +275,7 @@ export function diagnoseProject(targetPaths, options = {}) {
       aigcGuard: Boolean(options.aigcGuard),
       aigcThreshold: options.aigcThreshold,
       genresPath: options.genresPath,
+      subgenresPath: options.subgenresPath,
       presetsPath: options.presetsPath,
       linguisticsConfig: lingConfig,
       projectRules: options.projectRules || null,
@@ -319,14 +351,15 @@ export function diagnoseProject(targetPaths, options = {}) {
     pass: totals.hardErrors === 0,
     genre: {
       id: genrePack.id,
+      subgenre: subgenrePack ? subgenrePack.id : null,
       title: genrePack.title,
       source:
         options.genreSource ||
-        (options.genre ? "explicit" : inferred.autoDetected ? "inferred" : "default"),
+        (resolvedGenreInput ? "explicit" : inferred.autoDetected ? "inferred" : "default"),
       matchedSignals: inferred.matchedSignals,
       mixedGenreFiles,
       defaultPreset: genrePack.defaultPreset,
-      registerFormula: genrePack.registerFormula,
+      registerFormula: subgenrePack?.registerFormula || genrePack.registerFormula,
       voiceMatrix: genrePack.voiceMatrix,
     },
     hints,
@@ -349,7 +382,17 @@ export function formatDoctorMarkdown(diagnosis, options = {}) {
 // 初始化新小说工程的通用配置与空白防吃书台账骨架
 export function scaffoldProject(targetDir, options = {}) {
   const absDir = path.resolve(targetDir || ".");
-  const genrePack = resolveGenre(options.genre || "general-clean", options.genresPath);
+  const { genre: parsedGenre, subgenre: parsedSub } = splitGenreSubgenreSpec(
+    options.genre,
+    options.subgenre
+  );
+  const subPack = parsedSub
+    ? resolveSubgenre(parsedSub, parsedGenre, options.subgenresPath)
+    : null;
+  const genrePack = resolveGenre(
+    parsedGenre || subPack?.parentGenre || "general-clean",
+    options.genresPath
+  );
   const title = options.title || path.basename(absDir) || "Untitled-Novel";
   const force = Boolean(options.force);
 
@@ -363,8 +406,9 @@ export function scaffoldProject(targetDir, options = {}) {
   const novelConfig = {
     projectTitle: title,
     genre: genrePack.id,
+    ...(subPack ? { subgenre: subPack.id } : {}),
     preset: options.presetName || genrePack.defaultPreset,
-    registerFormula: genrePack.registerFormula,
+    registerFormula: subPack?.registerFormula || genrePack.registerFormula,
     voiceMatrix: genrePack.voiceMatrix,
     ledgerFile: "./ledger.json",
     projectRules: {
@@ -423,6 +467,7 @@ export function scaffoldProject(targetDir, options = {}) {
   return {
     targetDir: absDir,
     genre: genrePack.id,
+    subgenre: subPack ? subPack.id : null,
     preset: novelConfig.preset,
     created,
     skipped,

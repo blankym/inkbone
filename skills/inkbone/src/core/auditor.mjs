@@ -1,5 +1,7 @@
 import {
   resolveGenreFromConfig,
+  resolveSubgenreFromConfig,
+  splitGenreSubgenreSpec,
   resolvePresetFromConfig,
   detectScriptVariant,
 } from "./config-compiler.mjs";
@@ -67,8 +69,17 @@ export function auditChapterText(rawContent, options = {}) {
       "linguisticsConfig, genresConfig, presetsConfig, and severityConfig are required in core auditor."
     );
   }
-  const genrePack = options.genre
-    ? resolveGenreFromConfig(genresConfig, options.genre)
+  const { genre: parsedGenre, subgenre: parsedSubgenre } = splitGenreSubgenreSpec(
+    options.genre,
+    options.subgenre
+  );
+  const subgenrePack = parsedSubgenre
+    ? resolveSubgenreFromConfig(options.subgenresConfig, parsedSubgenre, parsedGenre)
+    : null;
+  const effectiveGenreName =
+    parsedGenre || (subgenrePack ? subgenrePack.parentGenre : null);
+  const genrePack = effectiveGenreName
+    ? resolveGenreFromConfig(genresConfig, effectiveGenreName)
     : null;
   const effectivePresetName =
     options.presetName || (genrePack ? genrePack.defaultPreset : null);
@@ -91,7 +102,7 @@ export function auditChapterText(rawContent, options = {}) {
           : "zh-hans";
   const useTraditional = scriptVariant === "zh-hant" && Boolean(tradCfg);
 
-  // 三层规则合并：通用层（+可选繁体层） → 题材包 → 书目录项目规则；项目可用 disabledRuleIds 关掉上层规则
+  // 四层规则合并：通用层（+可选繁体层） → 题材包 → 二级子流派 → 书目录项目规则；项目可用 disabledRuleIds 关掉上层规则
   const project = options.projectRules || null;
   const disabled = project ? project.disabledRuleIds : new Set();
   const whitelistLiterals = project?.whitelistLiterals || [];
@@ -100,6 +111,7 @@ export function auditChapterText(rawContent, options = {}) {
     ...lingConfig.compiledRegex.forbiddenCliches,
     ...(useTraditional ? tradCfg.compiledClicheRules : []),
     ...(genrePack ? genrePack.compiledClicheRules : []),
+    ...(subgenrePack ? subgenrePack.compiledClicheRules : []),
     ...(project ? project.clicheRules : []),
   ]);
   const symmetricRules = enabled([
@@ -109,17 +121,20 @@ export function auditChapterText(rawContent, options = {}) {
   const registerRules = enabled([
     ...(useTraditional ? tradCfg.compiledRegisterRules : []),
     ...(genrePack ? genrePack.compiledRegisterRules : []),
+    ...(subgenrePack ? subgenrePack.compiledRegisterRules : []),
     ...(project ? project.registerRules : []),
   ]);
   const fillerRules = enabled([
     ...genresConfig.compiledUniversalFillers,
     ...(useTraditional ? tradCfg.compiledFillerRules : []),
     ...(genrePack ? genrePack.compiledFillerRules : []),
+    ...(subgenrePack ? subgenrePack.compiledFillerRules : []),
     ...(project ? project.fillerRules : []),
   ]);
   const rhetoricalRules = enabled([
     ...(lingConfig.compiledRegex.rhetoricalRules || []),
     ...(genrePack ? genrePack.compiledRhetoricalRules || [] : []),
+    ...(subgenrePack ? subgenrePack.compiledRhetoricalRules || [] : []),
     ...(project ? project.rhetoricalRules || [] : []),
   ]);
   const dialogueHygieneRules = enabled([
@@ -1092,6 +1107,7 @@ export function auditChapterText(rawContent, options = {}) {
     mode: strict ? "strict" : "default",
     scriptVariant,
     genre: genrePack ? genrePack.id : null,
+    subgenre: subgenrePack ? subgenrePack.id : null,
     preset: preset.id,
     summary,
     metrics: m,

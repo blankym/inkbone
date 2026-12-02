@@ -15,6 +15,7 @@ import {
   collectTextFiles,
   detectWithZhuque,
   listGenres,
+  listSubgenres,
   diagnoseProject,
   formatDoctorMarkdown,
   scaffoldProject,
@@ -36,6 +37,7 @@ import {
   applyChapterSettlement,
   applyBatchSettlement,
   buildLedgerBackfillPrompts,
+  sealLedgerVolume,
   formatAuditMarkdown,
   buildTargetedRewritePrompt,
   startMcpServer,
@@ -48,6 +50,9 @@ import {
   collectCharacterNames,
   checkSigningFiles,
   formatSigningMarkdown,
+  renameAcrossProject,
+  verifyRewriteFiles,
+  formatRewriteVerifyMarkdown,
 } from "../src/index.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
@@ -61,7 +66,7 @@ const CLI_VERSION =
 function parseFlags(args) {
   const positional = [];
   const flags = {};
-  const multiValueKeys = new Set(["ai", "human", "vocab", "outline", "a", "b"]);
+  const multiValueKeys = new Set(["ai", "human", "vocab", "outline", "a", "b", "pair", "anchor"]);
   const booleanKeys = new Set([
     "include-model",
     "include-unspecified",
@@ -88,6 +93,9 @@ function parseFlags(args) {
     "batch",
     "aigc-guard",
     "signing-guard",
+    "no-deprecated",
+    "allow-single-char",
+    "subgenres",
   ]);
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i];
@@ -224,48 +232,55 @@ function resolveBlurbText(flags) {
   return fs.readFileSync(blurbPath, "utf8");
 }
 
-// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 28 条命令）
+// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 32 条命令）
 function printHelp(showAll = false) {
   const daily = [
-    `InkBone CLI ${CLI_VERSION} - local checks, living ledger, style profiler, exporter & MCP server for Chinese long-form fiction`,
+    `InkBone CLI ${CLI_VERSION} - local checks, living ledger, atomic renamer, rewrite guard, exporter & MCP server`,
     "",
-    "Rule layers: universal (configs/ + auto zh-hant) -> genre pack -> project (novel.json found upward from the chapter:",
+    "Rule layers: universal (configs/ + auto zh-hant) -> genre pack -> subgenre pack -> project (novel.json found upward:",
     "             inline projectRules, rulesFile, customGates, variant, whitelistLiterals / .inkbone-whitelist, and ledgerFile).",
     "",
     "Daily Writing, Revision & Publishing Commands:",
-    "  inkbone genres                                    List built-in multi-genre register packs",
-    "  inkbone init [dir] [--genre <id>] [--title <name>] [--force]",
+    "  inkbone genres [--subgenres]                      List built-in genre packs (or buyout subgenre packs)",
+    "  inkbone subgenres                                 List built-in buyout subgenre & era-anachronism packs",
+    "  inkbone init [dir] [--genre <id>] [--subgenre <id>] [--title <name>] [--force]",
     "                                                    Scaffold universal novel.json & ledger.json",
     "  inkbone import-ledger <file|dir>... [--merge <ledger.json>] [--out <ledger.json>] [--title <name>] [--auto-characters]",
     "                                                    Scan existing chapters, mine candidate characters & merge ledger",
-    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--active-characters <a,b>] [--include-closed]",
+    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--active-characters <a,b>] [--max-idle <n>] [--include-closed]",
     "                                                    Compile spoiler-safe boundary packet for drafting",
     "  inkbone normalize <file|dir>... [--check] [--strip-bold] [--fix-emdash] [--project <dir|novel.json>] [--no-project]",
     "                                                    Deterministic formatting & pause-punctuation cleaner (zero tokens)",
-    "  inkbone audit <file.md> [--genre <id>] [--preset <id>] [--variant auto|zh-hans|zh-hant] [--format json|md] [--lang zh|en]",
+    "  inkbone audit <file.md> [--genre <id>] [--subgenre <id>] [--preset <id>] [--variant auto|zh-hans|zh-hant] [--format json|md]",
     "                [--ledger <ledger.json> --chapter <n> --prev <prev.md> --skip-length] [--outline-chapter <outline.md>]",
-    "                [--golden-three] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--strict]",
+    "                [--golden-three] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--lang zh|en] [--strict]",
     "                                                    Run boundary, deceased-guard, register, rhetoric, density & continuity audit",
-    "  inkbone doctor <file|dir>... [--genre <id>] [--variant auto|zh-hans|zh-hant] [--chapters <40-45>] [--changed [ref]]",
+    "  inkbone doctor <file|dir>... [--genre <id>] [--subgenre <id>] [--variant auto|zh-hans|zh-hant] [--chapters <40-45>] [--changed [ref]]",
     "                 [--outline <dir|file>...] [--ledger <ledger.json>] [--aigc-guard] [--lang zh|en] [--json]",
     "                                                    Full or incremental multi-chapter checkup (preserves cross-chapter echo)",
     "  inkbone signing-check <ch1.md|dir>... [--blurb <blurb.md>] [--json]",
-    "                                                    Commercial signing readiness audit (Qimao/Fanqie 45s editor screen: stakes, hate-point, anti-spoiler & pulse)",
+    "                                                    Commercial signing & Golden-Three arc audit (stakes, anti-spoiler & cliffhanger handoff)",
     "  inkbone aigc-check <file|dir>... [--threshold <0.5>] [--ledger <ledger.json>] [--json]",
     "                                                    Offline 280-char sliding-window AIGC structural & lexical guard (zero tokens)",
-    "  inkbone rewrite-prompt <file.md> [--genre <id>] [--variant auto|zh-hans|zh-hant] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--lang zh|en] [--skip-length]",
+    "  inkbone rewrite-prompt <file.md> [--genre <id>] [--subgenre <id>] [--variant auto|zh-hans|zh-hant] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--lang zh|en] [--skip-length]",
     "                                                    Audit chapter and output a copy-ready targeted rewrite prompt",
+    "  inkbone verify-rewrite <before.md> <after.md> [--lines <3,7> | --targets <audit.json>] [--ledger <ledger.json> --chapter <n>] [--format md|json] [--strict]",
+    "                                                    Guard Stage 4 rewrites against lost anchors, lazy omissions & collateral rewrites",
+    "  inkbone rename [dir|file]... (--from <old> --to <new> | --pair <old=new>... | --map <map.json>) [--dry-run] [--no-deprecated] [--force]",
+    "                                                    Atomically rename cast/terms across novel.json, ledger, settlements & chapters",
     "  inkbone check-ledger <ledger.json> [--current <n>] [--overdue <20>]",
     "                                                    Check ledger health (duplicates, reveal order, resource balance, overdue foreshadowing)",
     "  inkbone settle --ledger <ledger.json> --patch <patch.json> [--batch] [--dry-run]",
     "                                                    Merge single or batch post-chapter settlement updates non-destructively into ledger",
+    "  inkbone seal-volume --ledger <ledger.json> --volume <n> --to <ch> [--from <ch>] [--title <name>] [--summary <text>] [--dry-run] [--force]",
+    "                                                    Compact a finished volume into volumeSummaries & archive dormant minor snapshots",
     "  inkbone backfill-prompt <file|dir>... --ledger <ledger.json> [--batch-size <5>] [--limit <1>] [--json]",
     "                                                    Generate batch LLM prompts to backfill missing coreSummary & deltas for existing books",
     "  inkbone style-profile <file|dir>... [--out <style.json>] [--label <name>] [--lang zh|en] [--json]",
     "                                                    Copyright-safe statistical style profile & suggested customGates",
     "  inkbone export <file|dir>... --platform <qidian|fanqie|qimao|jjwxc> [--out <dir>] [--merge-out <book.txt>] [--docx-out <sub.docx>] [--zip-out <pkg.zip>] [--indent] [--check]",
     "                                                    Clean Markdown & export chapters/submission DOCX/ZIP for web-fiction platforms",
-    "  inkbone mcp                                       Start zero-dependency stdio MCP server (11 tools, 10 prompts, 11 resources)",
+    "  inkbone mcp                                       Start zero-dependency stdio MCP server (14 tools, 10 prompts, 11 resources)",
   ];
 
   const advanced = [
@@ -323,7 +338,16 @@ async function main() {
   const { positional, flags } = parseFlags(rest);
 
   if (command === "genres") {
+    if (flags.subgenres) {
+      console.log(JSON.stringify(listSubgenres(), null, 2));
+      return;
+    }
     console.log(JSON.stringify(listGenres(), null, 2));
+    return;
+  }
+
+  if (command === "subgenres") {
+    console.log(JSON.stringify(listSubgenres(), null, 2));
     return;
   }
 
@@ -331,6 +355,7 @@ async function main() {
     const targetDir = positional[0] || ".";
     const res = scaffoldProject(targetDir, {
       genre: typeof flags.genre === "string" ? flags.genre : undefined,
+      subgenre: typeof flags.subgenre === "string" ? flags.subgenre : undefined,
       title: typeof flags.title === "string" ? flags.title : undefined,
       presetName: typeof flags.preset === "string" ? flags.preset : undefined,
       force: Boolean(flags.force),
@@ -359,6 +384,12 @@ async function main() {
     const diagnosis = diagnoseProject(positional, {
       genre:
         typeof flags.genre === "string" ? flags.genre : project?.genre || undefined,
+      subgenre:
+        typeof flags.subgenre === "string"
+          ? flags.subgenre
+          : typeof flags.genre === "string" && flags.genre.includes(":")
+            ? undefined
+            : project?.subgenre || undefined,
       presetName:
         typeof flags.preset === "string" ? flags.preset : project?.preset || undefined,
       customGates: project?.customGates || null,
@@ -437,6 +468,12 @@ async function main() {
     }
     const report = auditChapterText(text, {
       genre: typeof flags.genre === "string" ? flags.genre : project?.genre || null,
+      subgenre:
+        typeof flags.subgenre === "string"
+          ? flags.subgenre
+          : typeof flags.genre === "string" && flags.genre.includes(":")
+            ? null
+            : project?.subgenre || null,
       presetName:
         typeof flags.preset === "string" ? flags.preset : project?.preset || null,
       customGates: project?.customGates || null,
@@ -493,6 +530,7 @@ async function main() {
         : undefined;
     const packet = compileBoundaryPacket(ledger, Number(flags.chapter), prevText, {
       activeCharacters,
+      maxIdleChapters: flags["max-idle"] ? Number(flags["max-idle"]) : undefined,
       includeClosedForeshadowing: Boolean(flags["include-closed"]),
     });
     console.log(JSON.stringify(packet, null, 2));
@@ -997,6 +1035,12 @@ async function main() {
     const ledger = ledgerPath ? JSON.parse(fs.readFileSync(ledgerPath, "utf8")) : null;
     const report = auditChapterText(text, {
       genre: typeof flags.genre === "string" ? flags.genre : project?.genre || null,
+      subgenre:
+        typeof flags.subgenre === "string"
+          ? flags.subgenre
+          : typeof flags.genre === "string" && flags.genre.includes(":")
+            ? null
+            : project?.subgenre || null,
       presetName: typeof flags.preset === "string" ? flags.preset : project?.preset || null,
       customGates: project?.customGates || null,
       variant: typeof flags.variant === "string" ? flags.variant : project?.variant || "auto",
@@ -1075,6 +1119,128 @@ async function main() {
       whitelistLiterals: project?.rules?.whitelistLiterals || [],
     });
     console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+
+  if (command === "rename") {
+    const pairs = [];
+    if (typeof flags.map === "string") {
+      const mapPath = path.resolve(flags.map);
+      if (!fs.existsSync(mapPath)) {
+        console.error(`Error: Rename map file not found: ${mapPath}`);
+        process.exit(2);
+      }
+      const parsedMap = JSON.parse(fs.readFileSync(mapPath, "utf8"));
+      if (Array.isArray(parsedMap)) {
+        pairs.push(...parsedMap);
+      } else if (parsedMap && typeof parsedMap === "object") {
+        for (const [k, v] of Object.entries(parsedMap)) {
+          pairs.push({ from: k, to: v });
+        }
+      }
+    }
+    if (typeof flags.from === "string" && typeof flags.to === "string") {
+      pairs.push({ from: flags.from, to: flags.to });
+    }
+    for (const spec of [].concat(flags.pair || [])) {
+      const eqIdx = String(spec).indexOf("=");
+      if (eqIdx <= 0) {
+        console.error(`Error: Invalid --pair "${spec}" (expected old=new).`);
+        process.exit(2);
+      }
+      pairs.push({
+        from: String(spec).slice(0, eqIdx),
+        to: String(spec).slice(eqIdx + 1),
+      });
+    }
+    if (pairs.length === 0) {
+      console.error(
+        "Error: Provide --from <old> --to <new>, --pair <old=new>, or --map <rename.json> for rename."
+      );
+      process.exit(2);
+    }
+    const targets = positional.length > 0 ? positional : ["."];
+    const report = renameAcrossProject(targets, pairs, {
+      projectPath: typeof flags.project === "string" ? flags.project : undefined,
+      ledgerPath: typeof flags.ledger === "string" ? flags.ledger : undefined,
+      dryRun: Boolean(flags["dry-run"]),
+      force: Boolean(flags.force),
+      allowSingleChar: Boolean(flags["allow-single-char"] || flags.force),
+      recordDeprecated: !flags["no-deprecated"],
+    });
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+
+  if (command === "verify-rewrite") {
+    const [beforePath, afterPath] = positional;
+    if (!beforePath || !afterPath) {
+      console.error("Error: Provide <before.md> and <after.md> for verify-rewrite.");
+      process.exit(2);
+    }
+    const report = verifyRewriteFiles(beforePath, afterPath, {
+      targetLines: typeof flags.lines === "string" ? flags.lines : undefined,
+      targetsPath: typeof flags.targets === "string" ? flags.targets : undefined,
+      ledgerPath: typeof flags.ledger === "string" ? flags.ledger : undefined,
+      noLedger: Boolean(flags["no-ledger"]),
+      noProject: Boolean(flags["no-project"]),
+      chapterNumber: flags.chapter ? Number(flags.chapter) : undefined,
+      requiredAnchors: Array.isArray(flags.anchor) ? flags.anchor : undefined,
+      strict: Boolean(flags.strict),
+    });
+    if (flags.format === "md") {
+      console.log(formatRewriteVerifyMarkdown(report));
+    } else {
+      console.log(JSON.stringify(report, null, 2));
+    }
+    process.exitCode = report.pass ? 0 : 1;
+    return;
+  }
+
+  if (command === "seal-volume") {
+    const ledgerArg = typeof flags.ledger === "string" ? flags.ledger : positional[0];
+    if (!ledgerArg || flags.volume == null || flags.to == null) {
+      console.error(
+        "Error: seal-volume requires --ledger <ledger.json>, --volume <n>, and --to <endChapter>."
+      );
+      process.exit(2);
+    }
+    const ledgerPath = path.resolve(ledgerArg);
+    if (!fs.existsSync(ledgerPath)) {
+      console.error(`Error: Ledger file not found: ${ledgerPath}`);
+      process.exit(2);
+    }
+    const ledger = JSON.parse(fs.readFileSync(ledgerPath, "utf8"));
+    const sealed = sealLedgerVolume(ledger, {
+      volumeNumber: Number(flags.volume),
+      title: typeof flags.title === "string" ? flags.title : undefined,
+      fromChapter: flags.from != null ? Number(flags.from) : undefined,
+      toChapter: Number(flags.to),
+      summary: typeof flags.summary === "string" ? flags.summary : undefined,
+      keepRecentChapters:
+        flags["keep-recent"] != null ? Number(flags["keep-recent"]) : undefined,
+      dormantAfterChapters:
+        flags["dormant-after"] != null ? Number(flags["dormant-after"]) : undefined,
+      force: Boolean(flags.force),
+    });
+    const dryRun = Boolean(flags["dry-run"]);
+    if (!dryRun) {
+      fs.writeFileSync(ledgerPath, JSON.stringify(sealed.ledger, null, 2) + "\n");
+    }
+    const health = validateLedger(sealed.ledger);
+    console.log(
+      JSON.stringify(
+        {
+          ledgerPath,
+          wroteFile: !dryRun,
+          sealReport: sealed.sealReport,
+          health,
+        },
+        null,
+        2
+      )
+    );
+    process.exitCode = health.pass ? 0 : 1;
     return;
   }
 

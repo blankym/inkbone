@@ -1,5 +1,6 @@
 import {
   loadGenresConfig,
+  loadSubgenresConfig,
   loadLinguisticsConfig,
   loadPresetsConfig,
   loadSeverityConfig,
@@ -13,6 +14,10 @@ export function auditChapterText(rawContent, options = {}) {
     ...options,
     linguisticsConfig: options.linguisticsConfig || loadLinguisticsConfig(),
     genresConfig: options.genresConfig || loadGenresConfig(options.genresPath),
+    subgenresConfig:
+      options.subgenresConfig !== undefined
+        ? options.subgenresConfig
+        : loadSubgenresConfig(options.subgenresPath),
     presetsConfig: options.presetsConfig || loadPresetsConfig(options.presetsPath),
     severityConfig:
       options.severityConfig || loadSeverityConfig(options.severityPath),

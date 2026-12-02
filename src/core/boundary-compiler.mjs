@@ -7,13 +7,17 @@ function escapeRegExp(str) {
   return String(str || "").replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-// 收集截至当前章已经阵亡或退场的角色清单（兼容 characterSnapshots.status 与 deceasedCharacters 两种写法）
+// 收集截至当前章已经阵亡或退场的角色清单（同时扫描活跃快照、分卷归档休眠快照与 deceasedCharacters 列表）
 function collectInactiveCharacters(ledger, numChapter, inactiveStatuses) {
   const byName = new Map();
   const statusSet = inactiveStatuses || new Set(["deceased", "dead", "exited", "killed"]);
 
-  const snaps = ledger?.characterSnapshots;
-  if (snaps && typeof snaps === "object" && !Array.isArray(snaps)) {
+  const snapshotPools = [
+    ledger?.characterSnapshots,
+    ledger?.dormantCharacterSnapshots,
+  ];
+  for (const snaps of snapshotPools) {
+    if (!snaps || typeof snaps !== "object" || Array.isArray(snaps)) continue;
     for (const [key, snap] of Object.entries(snaps)) {
       if (!snap || typeof snap !== "object") continue;
       const status = String(snap.status || "").toLowerCase();
@@ -148,7 +152,11 @@ function collectLockedForbiddenTerms(ledger, chapterSpec, numChapter) {
     const notRevealedYet =
       entry.revealChapter == null || numChapter < Number(entry.revealChapter);
     if (!notRevealedYet) continue;
-    for (const forbiddenTerm of entry.revealForbiddenTerms || []) {
+    const forbiddenList = [
+      ...(entry.revealForbiddenTerms || []),
+      ...(entry.forbiddenTermsBeforeReveal || []),
+    ];
+    for (const forbiddenTerm of forbiddenList) {
       if (forbiddenTerm) locked.add(forbiddenTerm);
     }
   }
@@ -210,6 +218,22 @@ export function compileBoundaryPacket(
     futureBlueprints,
   };
 
+  // 若存在已完成分卷封账摘要（volumeSummaries），按当前章过滤并对未解锁剧透词做同源脱敏后附带给写作端
+  if (Array.isArray(ledger.volumeSummaries) && ledger.volumeSummaries.length > 0) {
+    const visibleVolumes = ledger.volumeSummaries
+      .filter((v) => v && (v.fromChapter == null || Number(v.fromChapter) < numChapter))
+      .map((v) => ({
+        volumeNumber: v.volumeNumber,
+        title: redactLockedTerms(v.title || "", lockedTerms),
+        fromChapter: v.fromChapter,
+        toChapter: v.toChapter,
+        summary: redactLockedTerms(v.summary || "", lockedTerms),
+      }));
+    if (visibleVolumes.length > 0) {
+      packet.volumeSummaries = visibleVolumes;
+    }
+  }
+
   // 可选透传双栏知识台账、角色阶段快照与伏笔台账（保持无这些字段时的向后兼容）
   const compiledKnowledge = compileKnowledgeEntries(
     ledger.knowledgeLedger,
@@ -219,34 +243,60 @@ export function compileBoundaryPacket(
     packet.knowledgeLedger = compiledKnowledge;
   }
 
-  // 若指定本章出场角色（options.activeCharacters 或 chapterSpec.activeCharacters），按需裁剪角色快照以控制长篇上下文体积
+  // 若指定本章出场角色（options.activeCharacters / chapterSpec.activeCharacters）或长篇休眠窗口（maxIdleChapters），按需裁剪角色快照
   if (ledger.characterSnapshots !== undefined) {
     const activeList = Array.isArray(options.activeCharacters)
       ? options.activeCharacters
       : Array.isArray(chapterSpec.activeCharacters)
         ? chapterSpec.activeCharacters
         : null;
+    const maxIdleChapters =
+      options.maxIdleChapters !== undefined && Number.isFinite(Number(options.maxIdleChapters))
+        ? Number(options.maxIdleChapters)
+        : ledger.packetMaxIdleChapters !== undefined &&
+            Number.isFinite(Number(ledger.packetMaxIdleChapters))
+          ? Number(ledger.packetMaxIdleChapters)
+          : null;
+
     if (
-      activeList &&
-      activeList.length > 0 &&
       ledger.characterSnapshots &&
       typeof ledger.characterSnapshots === "object" &&
-      !Array.isArray(ledger.characterSnapshots)
+      !Array.isArray(ledger.characterSnapshots) &&
+      ((activeList && activeList.length > 0) || (maxIdleChapters !== null && maxIdleChapters > 0))
     ) {
-      const keepSet = new Set(activeList.filter(Boolean));
       const pName =
         typeof ledger.protagonist === "string"
           ? ledger.protagonist
           : ledger.protagonist?.name;
-      if (pName) keepSet.add(pName);
       const filteredSnapshots = {};
       let omitted = 0;
-      for (const [key, snap] of Object.entries(ledger.characterSnapshots)) {
-        const snapName = snap?.name || key;
-        if (keepSet.has(key) || keepSet.has(snapName)) {
-          filteredSnapshots[key] = snap;
-        } else {
-          omitted += 1;
+
+      if (activeList && activeList.length > 0) {
+        const keepSet = new Set(activeList.filter(Boolean));
+        if (pName) keepSet.add(pName);
+        for (const [key, snap] of Object.entries(ledger.characterSnapshots)) {
+          const snapName = snap?.name || key;
+          if (keepSet.has(key) || keepSet.has(snapName)) {
+            filteredSnapshots[key] = snap;
+          } else {
+            omitted += 1;
+          }
+        }
+      } else {
+        for (const [key, snap] of Object.entries(ledger.characterSnapshots)) {
+          const snapName = snap?.name || key;
+          const lastUpd =
+            snap?.lastUpdatedChapter != null ? Number(snap.lastUpdatedChapter) : null;
+          const isIdle =
+            snapName !== pName &&
+            key !== pName &&
+            lastUpd !== null &&
+            numChapter - lastUpd > maxIdleChapters;
+          if (!isIdle) {
+            filteredSnapshots[key] = snap;
+          } else {
+            omitted += 1;
+          }
         }
       }
       packet.characterSnapshots = filteredSnapshots;
@@ -374,11 +424,13 @@ export function verifyChapterBoundaries(
     }
   }
 
-  // 3. 扫描本章是否遗漏了台账规定的必达事实锚点（防偏离主线或吃书）
+  // 3. 扫描本章是否遗漏了台账规定的必达事实锚点（兼容 requiredAnchors 与 mustInclude）
   const missingAnchors = [];
-  for (const anchor of chapterSpec.requiredAnchors || []) {
+  const requiredList = Array.from(
+    new Set([...(chapterSpec.requiredAnchors || []), ...(chapterSpec.mustInclude || [])].filter(Boolean))
+  );
+  for (const anchor of requiredList) {
     if (
-      anchor &&
       !chapterText.includes(anchor) &&
       !plainChapterText.includes(anchor)
     ) {

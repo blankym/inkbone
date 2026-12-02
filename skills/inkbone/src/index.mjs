@@ -1,5 +1,6 @@
 export {
   loadGenresConfig,
+  loadSubgenresConfig,
   loadLinguisticsConfig,
   loadPresetsConfig,
   loadSeverityConfig,
@@ -7,6 +8,8 @@ export {
   loadTraditionalConfig,
   loadPlatformsConfig,
   resolveGenre,
+  resolveSubgenre,
+  splitGenreSubgenreSpec,
   resolvePreset,
   findProjectConfig,
   loadProjectConfig,
@@ -54,6 +57,7 @@ export {
 } from "./detector.mjs";
 export {
   listGenres,
+  listSubgenres,
   inferGenreFromTexts,
   diagnoseProject,
   parseChapterFilterSpec,
@@ -87,6 +91,7 @@ export {
   applyChapterSettlement,
   applyBatchSettlement,
   buildLedgerBackfillPrompts,
+  sealLedgerVolume,
   extractCandidateCharacters,
 } from "./ledger-manager.mjs";
 export {
@@ -120,6 +125,8 @@ export {
 } from "./browser-doctor.mjs";
 export {
   compileTraditionalConfig,
+  compileSubgenresConfig,
+  resolveSubgenreFromConfig,
   detectScriptVariant,
 } from "./core/config-compiler.mjs";
 export {
@@ -140,3 +147,22 @@ export {
   checkSigningFiles,
   formatSigningMarkdown,
 } from "./signing-guard.mjs";
+export {
+  normalizeRenamePairs,
+  compileSimultaneousReplacer,
+  applyReplacerToString,
+  renameInProseText,
+  detectLedgerRenameCollisions,
+  renameInLedger,
+  renameInSettlementPatch,
+  renameInProjectConfig,
+  renameInWhitelistText,
+  renameAcrossProject,
+} from "./renamer.mjs";
+export {
+  parseTargetLinesSpec,
+  extractRewriteParagraphs,
+  verifyTargetedRewrite,
+  verifyRewriteFiles,
+  formatRewriteVerifyMarkdown,
+} from "./rewrite-guard.mjs";

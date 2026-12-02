@@ -11,6 +11,7 @@
       "layerLabels": {
         "universal": "通用层",
         "genre": "题材层",
+        "subgenre": "子流派层",
         "project": "项目层"
       },
       "metricLabels": {
@@ -233,6 +234,7 @@
       "layerLabels": {
         "universal": "universal",
         "genre": "genre",
+        "subgenre": "subgenre",
         "project": "project"
       },
       "metricLabels": {

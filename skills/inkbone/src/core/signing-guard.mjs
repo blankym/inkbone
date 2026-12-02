@@ -32,6 +32,14 @@ const RE_LEISURE_STAGE =
 const RE_PROGRESSION_PAYOFF =
   /\u5e8f\u5217|\u4e00\u9636|\u4e8c\u9636|\u4e00\u91cd|\u4e8c\u91cd|\u7a81\u7834|\u89c9\u9192|\u664b\u5347|\u541e\u566c|\u5438\u6536|\u6e90\u8d28|\u6676\u6838|\u57fa\u56e0|\u8bcd\u6761|\u6743\u9650|\u6c14\u8840|\u5200\u610f|\u6218\u529b/gu;
 
+// 7. 反杀爽点与实质战利品兑现信号（反杀/毙命/斩杀/轰杀/震碎/到账/战利品/搜出/跪下/求饶/破局/破限）
+const RE_COUNTER_PAYOFF =
+  /\u53cd\u6740|\u6bd9\u547d|\u65a9\u6740|\u8f70\u6740|\u9707\u788e|\u5230\u8d26|\u6218\u5229\u54c1|\u641c\u51fa|\u8dea\u4e0b|\u6c42\u9976|\u7834\u5c40|\u7834\u9650/gu;
+
+// 8. 跨章假断章泄气信号（第二天清晨/一觉睡到/伸了个懒腰/阳光洒进/风平浪静/虚惊一场/误会一场）
+const RE_MORNING_DEFUSION =
+  /\u7b2c\u4e8c\u5929\u6e05\u6668|\u4e00\u89c9\u7761\u5230|\u4f38\u4e86?\u4e2a\u61d2\u8170|\u9633\u5149\u6d12\u8fdb|\u98ce\u5e73\u6d6a\u9759|\u865a\u60ca\u4e00\u573a|\u8bef\u4f1a\u4e00\u573a/gu;
+
 function countHanChars(text) {
   const m = String(text || "").match(RE_HAN_GLOBAL);
   return m ? m.length : 0;
@@ -261,31 +269,42 @@ export function evaluateSigningReadiness(rawContent, options = {}) {
   };
 }
 
-// 对黄金三章（第 1-3 章）执行商业签约连贯梯度评估（首章绝境反杀 -> 次章冲突升级 -> 三章实质晋升锁主线）
+// 对黄金三章（第 1-3 章）执行商业签约连贯梯度评估（首章绝境反杀 -> 次章冲突承接升级 -> 三章实质晋升锁主线）
 export function evaluateMultiChapterSigning(chapterEntries, options = {}) {
-  const list = Array.isArray(chapterEntries) ? chapterEntries : [];
+  const list = Array.isArray(chapterEntries) ? chapterEntries.slice(0, 3) : [];
   if (list.length === 0) {
     return {
       pass: false,
       overallScore: 0,
       grade: "C",
       progressionPayoffHits: 0,
+      portfolioIssues: [],
+      arcSummary: null,
       chapters: [],
     };
   }
 
-  const chReports = list.slice(0, 3).map((entry, idx) => {
+  const explicitPromises = Array.isArray(options.promiseTerms)
+    ? options.promiseTerms.filter(Boolean)
+    : extractPromiseKeywords(options.blurbText || "");
+
+  const chReports = list.map((entry, idx) => {
     const isChapterOne = idx === 0;
-    const evalRes = evaluateSigningReadiness(entry.text, {
+    const text = String(entry?.text || "");
+    const evalRes = evaluateSigningReadiness(text, {
       ...options,
       blurbText: isChapterOne ? options.blurbText : "",
       promiseTerms: isChapterOne ? options.promiseTerms : [],
     });
-    const progHits = countRegex(entry.text, RE_PROGRESSION_PAYOFF);
+    const progHits = countRegex(text, RE_PROGRESSION_PAYOFF);
+    const counterHits = countRegex(text, RE_COUNTER_PAYOFF);
+    const hateHits = countRegex(text, RE_BETRAYAL_HATE);
     return {
       name: entry.name || `ch0${idx + 1}.md`,
       chapterIndex: idx + 1,
       progressionHits: progHits,
+      counterPayoffHits: counterHits,
+      hateHits,
       ...evalRes,
     };
   });
@@ -295,15 +314,91 @@ export function evaluateMultiChapterSigning(chapterEntries, options = {}) {
   const meanScore = Math.round(
     chReports.reduce((a, c) => a + c.score, 0) / chReports.length
   );
-  // 商业初审 70% 权重压在第 1 章前 1500 字生死线上
+  // 商业初审 70% 权重压在第 1 章前 1500 字生死线上，多章模式下叠加跨章升级链与断章承接诊断
   let overallScore = Math.round(ch1Score * 0.7 + meanScore * 0.3);
   const portfolioIssues = [];
+  const cliffhangerLinks = [];
 
+  // 1. 跨章断章承接校验：拦截“上章刀架脖子紧迫断章，下章首段一觉睡到天亮泡茶闲聊”的假断章泄气
+  for (let i = 0; i + 1 < list.length; i += 1) {
+    const prevParas = extractSigningParagraphs(list[i].text);
+    const nextParas = extractSigningParagraphs(list[i + 1].text);
+    const prevTail = sliceByHanWindow(prevParas, options.tailWindowHan || 260, true);
+    const nextOpen = sliceByHanWindow(nextParas, options.handoffWindowHan || 160, false);
+
+    const prevTailCrisis = countRegex(prevTail.text, RE_SURVIVAL_CRISIS);
+    const prevTailStakes = prevTailCrisis + countRegex(prevTail.text, RE_BETRAYAL_HATE);
+    const nextImmediateCrisis =
+      countRegex(nextOpen.text, RE_SURVIVAL_CRISIS) +
+      countRegex(nextOpen.text, RE_PROGRESSION_PAYOFF) +
+      countRegex(nextOpen.text, RE_COUNTER_PAYOFF);
+    const explicitDefusion = countRegex(nextOpen.text, RE_MORNING_DEFUSION);
+    const mundaneDefusion =
+      countRegex(nextOpen.text, RE_MUNDANE_OPENING) +
+      countRegex(nextOpen.text, RE_LEISURE_STAGE);
+    const nextOpenDefusion = explicitDefusion + mundaneDefusion;
+
+    const defused =
+      prevTailCrisis >= 2 &&
+      nextImmediateCrisis === 0 &&
+      (explicitDefusion >= 1 || (nextOpen.hanChars >= 60 && nextOpenDefusion >= 2));
+
+    cliffhangerLinks.push({
+      fromChapter: i + 1,
+      toChapter: i + 2,
+      prevTailStakes,
+      nextOpenStakes: nextImmediateCrisis,
+      nextOpenDefusion,
+      linked: !defused,
+    });
+
+    if (defused) {
+      overallScore = Math.max(0, overallScore - 14);
+      portfolioIssues.push({
+        code: "SIGNING_FAKE_CLIFFHANGER_DEFUSION",
+        fromChapter: i + 1,
+        toChapter: i + 2,
+        detail: `Ch${i + 1} closes on acute threat (stakes=${prevTailStakes}), but Ch${i + 2} opens with 0 conflict/payoff signals and ${nextOpenDefusion} mundane/defusion signal(s)`,
+      });
+    }
+  }
+
+  // 2. 连憋两章零反杀爽点检测：前两章持续堆受气恨点却无任何反杀/破限/战利品回馈
+  const ch12Hate = chReports.slice(0, 2).reduce((a, c) => a + c.hateHits, 0);
+  const ch12Payoff = chReports
+    .slice(0, 2)
+    .reduce((a, c) => a + c.progressionHits + c.counterPayoffHits, 0);
+  if (list.length >= 2 && ch12Hate >= 4 && ch12Payoff === 0) {
+    overallScore = Math.max(0, overallScore - 15);
+    portfolioIssues.push({
+      code: "SIGNING_PROLONGED_SUPPRESSION_NO_PAYOFF",
+      detail: `Ch1-Ch2 pile up ${ch12Hate} humiliation/betrayal signals with 0 counter-kill or progression payoff`,
+    });
+  }
+
+  // 3. 黄金三章整体序列/战力梯度不足检测
   if (list.length >= 3 && totalProgressionHits < 3) {
     overallScore = Math.max(0, overallScore - 10);
     portfolioIssues.push({
       code: "SIGNING_WEAK_THREE_CHAPTER_ESCALATION",
       detail: `Golden-Three chapters have low sequence/tier progression payoff (${totalProgressionHits} hits)`,
+    });
+  }
+
+  // 4. 黄金三章全段简介核心卖点兑现度检测
+  const combinedArcText = list.map((e) => String(e?.text || "")).join("\n");
+  const fulfilledPromisesAcrossArc = explicitPromises.filter((kw) =>
+    combinedArcText.includes(kw)
+  );
+  if (
+    list.length >= 2 &&
+    explicitPromises.length >= 2 &&
+    fulfilledPromisesAcrossArc.length === 0
+  ) {
+    overallScore = Math.max(0, overallScore - 12);
+    portfolioIssues.push({
+      code: "SIGNING_BLURB_UNFULFILLED_IN_GOLDEN_THREE",
+      detail: `None of the blurb promise anchors [${explicitPromises.slice(0, 4).join(", ")}] appeared across Ch1-Ch${list.length}`,
     });
   }
 
@@ -322,6 +417,14 @@ export function evaluateMultiChapterSigning(chapterEntries, options = {}) {
     grade,
     progressionPayoffHits: totalProgressionHits,
     portfolioIssues,
+    arcSummary: {
+      chapterCount: list.length,
+      ch12HateHits: ch12Hate,
+      ch12CounterPayoffHits: ch12Payoff,
+      promisedTerms: explicitPromises,
+      fulfilledPromisesAcrossArc,
+      cliffhangerLinks,
+    },
     chapters: chReports,
   };
 }

@@ -5,6 +5,7 @@ import {
   applyChapterSettlement,
   applyBatchSettlement,
   buildLedgerBackfillPrompts,
+  sealLedgerVolume,
   extractCandidateCharacters as extractCandidateCharactersCore,
 } from "./core/ledger-manager.mjs";
 
@@ -13,6 +14,7 @@ export {
   applyChapterSettlement,
   applyBatchSettlement,
   buildLedgerBackfillPrompts,
+  sealLedgerVolume,
 };
 
 // 零依赖启发式挖掘存量章节中的高频角色名候选

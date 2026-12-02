@@ -199,11 +199,14 @@ test("default audit keeps cadence telemetry as info while --aigc-guard escalates
   assert.ok(guardedAudit.violations.some((v) => v.code === "AIGC_WINDOW_RISK"));
 });
 
-test("MCP server exposes 11 tools and 10 prompts including signing, ear-review & aigc guards on v2.2.0", () => {
-  assert.equal(MCP_TOOLS.length, 11);
+test("MCP server exposes 14 tools and 10 prompts including signing, ear-review, rename, rewrite-guard & seal-volume on v2.3.0", () => {
+  assert.equal(MCP_TOOLS.length, 14);
   assert.equal(MCP_PROMPTS.length, 10);
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_aigc_check"));
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_signing_check"));
+  assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_rename"));
+  assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_verify_rewrite"));
+  assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_seal_volume"));
   assert.ok(MCP_PROMPTS.some((p) => p.name === "inkbone/signing-editor"));
   assert.ok(MCP_PROMPTS.some((p) => p.name === "inkbone/human-ear-reviewer"));
 
@@ -213,7 +216,7 @@ test("MCP server exposes 11 tools and 10 prompts including signing, ear-review &
     method: "initialize",
     params: { protocolVersion: "2024-11-05" },
   });
-  assert.equal(initReply.result.serverInfo.version, "2.2.0");
+  assert.equal(initReply.result.serverInfo.version, "2.3.0");
 
   const sssPair = calibrationSamples.pairs[0];
   const callReply = handleMcpMessage({
@@ -253,7 +256,7 @@ test("CLI version and aigc-check command work end-to-end", () => {
   const verOut = execFileSync(process.execPath, [cliPath, "--version"], {
     encoding: "utf8",
   }).trim();
-  assert.equal(verOut, "inkbone 2.2.0");
+  assert.equal(verOut, "inkbone 2.3.0");
 
   const evalSeedDir = path.resolve(rootDir, "benchmarks/eval-set");
   if (fs.existsSync(evalSeedDir)) {
@@ -466,13 +469,14 @@ test("blurb contract fails closed across signing-check, CLI audit/rewrite-prompt
   assert.match(mcpMissing.result.content[0].text, /Blurb file not found/);
 });
 
-test("VS Code extension v2.2.0 manifest and buildEditorDiagnostics honor explicit signing/aigc guards and customGates", () => {
+test("VS Code extension v2.3.0 manifest and buildEditorDiagnostics honor explicit signing/aigc/subgenre guards and customGates", () => {
   const s = calibrationSamples.signingSamples;
   const vsPkg = JSON.parse(
     fs.readFileSync(path.resolve(rootDir, "editors/vscode-inkbone/package.json"), "utf8")
   );
-  assert.equal(vsPkg.version, "2.2.0");
+  assert.equal(vsPkg.version, "2.3.0");
   const props = vsPkg.contributes.configuration.properties;
+  assert.equal(props["inkbone.subgenre"].type, "string");
   assert.equal(props["inkbone.goldenThree"].type, "boolean");
   assert.equal(props["inkbone.signingGuard"].type, "boolean");
   assert.equal(props["inkbone.aigcGuard"].type, "boolean");

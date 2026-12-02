@@ -382,13 +382,85 @@ export function compileSeverityConfig(raw) {
   return { byCode, defaultLevel: raw.defaultLevel || "warning" };
 }
 
-// 从已编译的题材配置对象中解析指定题材包
+// 从已编译的题材配置对象中解析指定题材包（兼容 "genre:subgenre" 复合写法，取冒号左侧主类）
 export function resolveGenreFromConfig(genresConfig, genreName) {
-  const key = genreName || genresConfig.defaultGenre;
+  const raw = String(genreName || "").trim();
+  const baseName = raw.includes(":") ? raw.split(":")[0].trim() : raw;
+  const key = baseName || genresConfig.defaultGenre;
   const pack = genresConfig.genres[key];
   if (!pack) {
     const validKeys = Object.keys(genresConfig.genres).join(", ");
     throw new Error(`Unknown genre "${key}". Available genres: ${validKeys}`);
+  }
+  return pack;
+}
+
+// 拆分 "parentGenre:subgenreId" 或独立的 genre / subgenre 参数
+export function splitGenreSubgenreSpec(genreInput, subgenreInput) {
+  let genre = genreInput ? String(genreInput).trim() : null;
+  let subgenre = subgenreInput ? String(subgenreInput).trim() : null;
+
+  if (genre && genre.includes(":")) {
+    const [gPart, sPart] = genre.split(":");
+    genre = gPart.trim() || null;
+    if (!subgenre && sPart && sPart.trim()) {
+      subgenre = sPart.trim();
+    }
+  }
+  if (subgenre && subgenre.includes(":")) {
+    const [gPart, sPart] = subgenre.split(":");
+    if (!genre && gPart && gPart.trim()) {
+      genre = gPart.trim();
+    }
+    subgenre = sPart.trim() || null;
+  }
+  return { genre: genre || null, subgenre: subgenre || null };
+}
+
+// 从解析后的 JSON 对象编译二级细分买量子流派与时代断代词表配置
+export function compileSubgenresConfig(raw) {
+  if (!raw || typeof raw !== "object") return { subgenres: {} };
+  const compiledSubgenres = {};
+  for (const [id, pack] of Object.entries(raw.subgenres || {})) {
+    compiledSubgenres[id] = {
+      ...pack,
+      compiledRegisterRules: compileRules(pack.registerRules, "subgenre", "all"),
+      compiledClicheRules: compileRules(pack.clicheRules, "subgenre", "narration"),
+      compiledFillerRules: compileRules(pack.fillerRules, "subgenre", "all"),
+      compiledRhetoricalRules: compileRules(pack.rhetoricalRules, "subgenre", "narration"),
+    };
+  }
+  return {
+    ...raw,
+    subgenres: compiledSubgenres,
+  };
+}
+
+// 从已编译的子流派配置中解析指定子流派（显式同时指定主类且父子不匹配时 fail-closed 报错）
+export function resolveSubgenreFromConfig(
+  subgenresConfig,
+  subgenreName,
+  explicitParentGenre = null
+) {
+  if (!subgenreName) return null;
+  if (!subgenresConfig || !subgenresConfig.subgenres) {
+    throw new Error(`Subgenre "${subgenreName}" requested, but subgenresConfig is not loaded.`);
+  }
+  const { genre: embeddedParent, subgenre: cleanSub } = splitGenreSubgenreSpec(
+    null,
+    subgenreName
+  );
+  const key = cleanSub || String(subgenreName).trim();
+  const pack = subgenresConfig.subgenres[key];
+  if (!pack) {
+    const validKeys = Object.keys(subgenresConfig.subgenres).join(", ");
+    throw new Error(`Unknown subgenre "${key}". Available subgenres: ${validKeys}`);
+  }
+  const parentCheck = explicitParentGenre || embeddedParent;
+  if (parentCheck && pack.parentGenre && parentCheck !== pack.parentGenre) {
+    throw new Error(
+      `Subgenre "${key}" belongs to parent genre "${pack.parentGenre}", not "${parentCheck}".`
+    );
   }
   return pack;
 }

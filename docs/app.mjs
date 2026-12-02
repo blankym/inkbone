@@ -1,6 +1,7 @@
 // InkBone 浏览器静态试跑台主控模块（纯原生 ES Module，无网络上传，无外部依赖，严格零汉字字面量）
 import {
   compileGenresConfig,
+  compileSubgenresConfig,
   compileLinguisticsConfig,
   compileSeverityConfig,
   compileTraditionalConfig,
@@ -24,6 +25,7 @@ export const DRAFT_STORAGE_KEY = "inkbone_playground_draft_v2";
 export const state = {
   lingConfig: null,
   genresConfig: null,
+  subgenresConfig: null,
   presetsConfig: null,
   severityConfig: null,
   messagesConfig: null,
@@ -360,6 +362,7 @@ export function saveDraftToLocal(explicitText) {
     const payload = {
       text: textVal,
       genre: String(el("genreSelect")?.value || ""),
+      subgenre: String(el("subgenreSelect")?.value || ""),
       variant: String(el("variantSelect")?.value || "auto"),
       characters: String(el("charactersInput")?.value || ""),
       protagonist: String(el("protagonistInput")?.value || ""),
@@ -527,6 +530,10 @@ export function runAudit() {
   if (!state.lingConfig) return;
   const text = el("chapterInput").value;
   const genre = el("genreSelect").value;
+  const rawSubgenre = el("subgenreSelect") ? el("subgenreSelect").value : "";
+  const subPack = rawSubgenre ? state.subgenresConfig?.subgenres?.[rawSubgenre] : null;
+  const subgenre =
+    subPack && (!genre || subPack.parentGenre === genre) ? rawSubgenre : undefined;
   const variant = el("variantSelect").value || "auto";
   const characterNames = parseCharacterList(el("charactersInput").value);
   const protagonistName = el("protagonistInput").value.trim();
@@ -539,6 +546,7 @@ export function runAudit() {
 
   const result = auditChapterText(text, {
     genre,
+    subgenre,
     variant,
     skipLengthGate,
     goldenThree,
@@ -550,6 +558,7 @@ export function runAudit() {
     ledger: protagonistName ? { protagonist: { name: protagonistName } } : undefined,
     linguisticsConfig: state.lingConfig,
     genresConfig: state.genresConfig,
+    subgenresConfig: state.subgenresConfig,
     presetsConfig: state.presetsConfig,
     severityConfig: state.severityConfig,
     traditionalConfig: state.traditionalConfig,
@@ -641,6 +650,9 @@ function handleLocalFileRead(file) {
 export function applyAuditPreset(preset, clearSavedDraft = false) {
   state.activeAuditPresetId = preset.id;
   el("genreSelect").value = preset.genre;
+  if (el("subgenreSelect")) {
+    el("subgenreSelect").value = preset.subgenre || "";
+  }
   el("variantSelect").value = preset.variant || "auto";
   el("charactersInput").value = preset.characters || "";
   el("protagonistInput").value = preset.protagonist || "";
@@ -974,20 +986,31 @@ async function init() {
   setupTabs();
   setupFileDropAndImport();
   try {
-    const [lingRaw, genresRaw, presetsRaw, severityRaw, messagesRaw, tradRaw, platRaw, samples] =
-      await Promise.all([
-        fetch("./vendor/configs/zh-linguistics.json").then((r) => r.json()),
-        fetch("./vendor/configs/genres.json").then((r) => r.json()),
-        fetch("./vendor/configs/presets.json").then((r) => r.json()),
-        fetch("./vendor/configs/severity.json").then((r) => r.json()),
-        fetch("./vendor/configs/messages.json").then((r) => r.json()),
-        fetch("./vendor/configs/zh-traditional.json").then((r) => r.json()),
-        fetch("./vendor/configs/platforms.json").then((r) => r.json()),
-        fetch("./samples.json").then((r) => r.json()),
-      ]);
+    const [
+      lingRaw,
+      genresRaw,
+      subgenresRaw,
+      presetsRaw,
+      severityRaw,
+      messagesRaw,
+      tradRaw,
+      platRaw,
+      samples,
+    ] = await Promise.all([
+      fetch("./vendor/configs/zh-linguistics.json").then((r) => r.json()),
+      fetch("./vendor/configs/genres.json").then((r) => r.json()),
+      fetch("./vendor/configs/subgenres.json").then((r) => r.json()),
+      fetch("./vendor/configs/presets.json").then((r) => r.json()),
+      fetch("./vendor/configs/severity.json").then((r) => r.json()),
+      fetch("./vendor/configs/messages.json").then((r) => r.json()),
+      fetch("./vendor/configs/zh-traditional.json").then((r) => r.json()),
+      fetch("./vendor/configs/platforms.json").then((r) => r.json()),
+      fetch("./samples.json").then((r) => r.json()),
+    ]);
 
     state.lingConfig = compileLinguisticsConfig(lingRaw);
     state.genresConfig = compileGenresConfig(genresRaw);
+    state.subgenresConfig = compileSubgenresConfig(subgenresRaw);
     state.presetsConfig = presetsRaw;
     state.severityConfig = compileSeverityConfig(severityRaw);
     state.messagesConfig = messagesRaw;
@@ -995,8 +1018,9 @@ async function init() {
     state.platformsConfig = platRaw;
     state.samples = samples;
 
-    // 填充题材下拉列表（Tab 1 与 Tab 4 共用）
+    // 填充题材与二级子流派下拉列表（Tab 1 与 Tab 4 共用）
     const genreSelect = el("genreSelect");
+    const subgenreSelect = el("subgenreSelect");
     const bookGenreSelect = el("bookGenreSelect");
     for (const [id, pack] of Object.entries(state.genresConfig.genres)) {
       const opt = createNode("option", "", `${pack.title} (${id})`);
@@ -1006,7 +1030,29 @@ async function init() {
       optBook.value = id;
       bookGenreSelect.appendChild(optBook);
     }
+    if (subgenreSelect) {
+      for (const [id, sp] of Object.entries(state.subgenresConfig.subgenres || {})) {
+        const opt = createNode("option", "", `${sp.title} (${sp.parentGenre}:${id})`);
+        opt.value = id;
+        subgenreSelect.appendChild(opt);
+      }
+      subgenreSelect.addEventListener("change", () => {
+        const chosen = state.subgenresConfig?.subgenres?.[subgenreSelect.value];
+        if (chosen && chosen.parentGenre && genreSelect.value !== chosen.parentGenre) {
+          genreSelect.value = chosen.parentGenre;
+        }
+        renderGenreMeta();
+        saveDraftToLocal();
+        runAudit();
+      });
+    }
     genreSelect.addEventListener("change", () => {
+      if (subgenreSelect && subgenreSelect.value) {
+        const chosen = state.subgenresConfig?.subgenres?.[subgenreSelect.value];
+        if (chosen && chosen.parentGenre !== genreSelect.value) {
+          subgenreSelect.value = "";
+        }
+      }
       renderGenreMeta();
       saveDraftToLocal();
       runAudit();
@@ -1077,6 +1123,13 @@ async function init() {
     if (savedDraft) {
       if (savedDraft.genre && state.genresConfig.genres[savedDraft.genre]) {
         el("genreSelect").value = savedDraft.genre;
+      }
+      if (
+        savedDraft.subgenre &&
+        el("subgenreSelect") &&
+        state.subgenresConfig?.subgenres?.[savedDraft.subgenre]
+      ) {
+        el("subgenreSelect").value = savedDraft.subgenre;
       }
       if (savedDraft.variant) el("variantSelect").value = savedDraft.variant;
       if (savedDraft.characters !== undefined) el("charactersInput").value = savedDraft.characters;

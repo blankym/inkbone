@@ -1,6 +1,10 @@
 // 纯内存整书多章体检引擎（Browser Doctor：零文件系统依赖，供浏览器静态试跑台与内存批量分析共用）
 import { auditChapterText } from "./auditor.mjs";
-import { resolveGenreFromConfig } from "./config-compiler.mjs";
+import {
+  resolveGenreFromConfig,
+  resolveSubgenreFromConfig,
+  splitGenreSubgenreSpec,
+} from "./config-compiler.mjs";
 import { countHan } from "./profiler.mjs";
 import { parseChineseOrArabicNumber, stripSpokenDialogue } from "./rule-engine.mjs";
 import { extractCandidateCharacters } from "./ledger-manager.mjs";
@@ -134,8 +138,16 @@ export function diagnoseChapterEntries(entries, options = {}) {
 
   // 2. 确定题材包与自动挖掘高频角色（未提供 ledger 时用于直接激活主语歧义检查并输出台账骨架）
   const texts = enriched.map((e) => e.text);
-  const inferred = options.genre
-    ? { genreId: options.genre, autoDetected: false }
+  const { genre: parsedGenre, subgenre: parsedSubgenre } = splitGenreSubgenreSpec(
+    options.genre,
+    options.subgenre
+  );
+  const subgenrePack = parsedSubgenre
+    ? resolveSubgenreFromConfig(options.subgenresConfig, parsedSubgenre, parsedGenre)
+    : null;
+  const explicitGenre = parsedGenre || (subgenrePack ? subgenrePack.parentGenre : null);
+  const inferred = explicitGenre
+    ? { genreId: explicitGenre, autoDetected: false }
     : inferGenreFromEntries(texts.slice(0, 6), genresConfig);
   const genrePack = resolveGenreFromConfig(genresConfig, inferred.genreId);
 
@@ -175,6 +187,7 @@ export function diagnoseChapterEntries(entries, options = {}) {
 
     const audit = auditChapterText(entry.text, {
       genre: genrePack.id,
+      subgenre: subgenrePack ? subgenrePack.id : undefined,
       presetName: options.presetName || genrePack.defaultPreset,
       customGates: options.customGates || null,
       ledger: options.ledger || null,
@@ -188,6 +201,7 @@ export function diagnoseChapterEntries(entries, options = {}) {
       variant: options.variant || "auto",
       linguisticsConfig: lingConfig,
       genresConfig,
+      subgenresConfig: options.subgenresConfig || null,
       presetsConfig,
       severityConfig,
       traditionalConfig: options.traditionalConfig || null,

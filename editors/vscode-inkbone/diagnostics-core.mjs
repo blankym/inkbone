@@ -52,6 +52,7 @@ export function buildEditorDiagnostics(text, options = {}) {
 
   const report = auditChapterText(text, {
     genre: options.genre || project?.genre || null,
+    subgenre: options.subgenre || project?.subgenre || null,
     presetName: options.presetName || project?.preset || null,
     customGates: project?.customGates || null,
     variant: options.variant || project?.variant || "auto",

@@ -1,0 +1,236 @@
+{
+  "version": "1.0.0",
+  "subgenres": {
+    "era-1980s": {
+      "id": "era-1980s",
+      "parentGenre": "urban-realism",
+      "title": "年代重生 / 七八十年代市井致富 / 知青军婚",
+      "eraWindow": "1970s-1990s Mainland China",
+      "registerFormula": "80% 烟火气市井口语与粮票工分细节 + 20% 政策风口倒爷算账与家庭拉扯",
+      "domainSignals": [
+        "粮票",
+        "布票",
+        "供销社",
+        "生产队",
+        "知青",
+        "工分",
+        "国营饭店",
+        "万元户",
+        "介绍信",
+        "搪瓷缸"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_era_digital_anachronism",
+          "category": "era_anachronism",
+          "scope": "all",
+          "pattern": "二维码|扫码支付|扫一扫付款|微信(?:群|转账|红包)?|支付宝|朋友圈|智能手机|充电宝|蓝牙耳机|无线网|WiFi|短视频|直播间|带货主播|热搜词条|网约车|外卖骑手|快递驿站|高铁站|共享单车|监控摄像头|行车记录仪|无人机",
+          "remedy": "Anachronism in 1970s-1990s period setting: replace digital/mobile tech with period-accurate cash/coupons, wired telephones, telegrams, letters, or supply-coop ledgers."
+        },
+        {
+          "id": "sub_era_modern_psych_buzzword",
+          "category": "era_anachronism",
+          "scope": "all",
+          "pattern": "原生家庭|情绪价值|精神内耗|PUA|内卷|打工人|财务自由|消费降级|社交牛逼症|恋爱脑",
+          "remedy": "Replace 2020s internet psychology buzzwords with grounded 1980s vernacular (偏心眼/贴补娘家/铁饭碗/过日子/死心眼)."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_era_cliche_space_tutorial",
+          "category": "era_system_cliche",
+          "scope": "narration",
+          "pattern": "意念一动[^。！？\\r\\n]{0,16}灵泉空间|喝下一口灵泉水[^。！？\\r\\n]{0,16}洗精伐髓"
+        }
+      ],
+      "fillerRules": []
+    },
+    "folklore-weird": {
+      "id": "folklore-weird",
+      "parentGenre": "mystery-thriller",
+      "title": "规则怪谈 / 中式民俗诡异 / 克系禁忌",
+      "registerFormula": "75% 冷峻生理异样与器物禁忌描写 + 25% 残缺老规矩与生死试错推理",
+      "domainSignals": [
+        "纸扎",
+        "红盖头",
+        "守夜",
+        "香灰",
+        "祠堂",
+        "守则",
+        "污染",
+        "诡异",
+        "禁忌",
+        "棺材钉"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_folklore_western_fantasy_leak",
+          "category": "genre_leak",
+          "scope": "all",
+          "pattern": "精灵王|魔法杖|魔导师|斗气化马|圣光裁决|哥布林|巨龙吐息|吟唱咒语",
+          "remedy": "Keep Chinese folklore/rule-horror register pure; replace western high-fantasy terms with ritual objects, incense, paper effigies, or anomaly rules."
+        },
+        {
+          "id": "sub_folklore_corporate_jargon",
+          "category": "register_clash",
+          "scope": "all",
+          "pattern": "赋能|抓手|商业闭环|颗粒度对齐|底层方法论|赛道布局",
+          "remedy": "Strip corporate deck jargon that breaks folklore dread."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_folklore_blood_font_cliche",
+          "category": "horror_cliche",
+          "scope": "narration",
+          "pattern": "一行行鲜红如血的大字|诡异的气息瞬间席卷全场|令人毛骨悚然的寒意直冲天灵盖"
+        }
+      ],
+      "fillerRules": []
+    },
+    "martial-sequence": {
+      "id": "martial-sequence",
+      "parentGenre": "scifi-wasteland",
+      "title": "高武灾变 / 禁区序列杀伐 / 买量爽文",
+      "registerFormula": "75% 高密度近身搏杀动作白描 + 15% 气血刻度/灾变序列硬标尺 + 10% 切肤血仇与反杀重拍",
+      "domainSignals": [
+        "气血",
+        "武骨",
+        "序列",
+        "武科",
+        "灾变",
+        "禁区",
+        "异种",
+        "壁垒城",
+        "源血",
+        "晶核"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_martial_xianxia_leak",
+          "category": "genre_leak",
+          "scope": "all",
+          "pattern": "灵石|筑基期?|金丹期?|元婴期?|化神期?|储物袋|御剑飞行|修仙者|贫道|道友请留步|渡劫飞升",
+          "remedy": "Replace classical xianxia terms with high-martial apocalypse terms (气血刻度/源血/武骨/序列/异种/晶核/战术背囊/壁垒内城)."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_martial_melodrama_bloat",
+          "category": "purple_combat_bloat",
+          "scope": "narration",
+          "pattern": "青筋暴凸如虬龙|意念如雷霆|杀意冷彻骨髓|前无古人的|狂暴无匹的"
+        }
+      ],
+      "fillerRules": []
+    },
+    "boudoir-intrigue": {
+      "id": "boudoir-intrigue",
+      "parentGenre": "historical-court",
+      "title": "古言宅斗 / 世家主母 / 嫡庶谋略",
+      "registerFormula": "75% 礼法宗族规矩与账房中馈博弈 + 25% 绵里藏针机锋对白",
+      "domainSignals": [
+        "中馈",
+        "嫁妆",
+        "掌家",
+        "嫡女",
+        "庶妹",
+        "主母",
+        "老夫人",
+        "祠堂",
+        "陪房",
+        "放妻书"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_boudoir_modern_civil_anachronism",
+          "category": "era_anachronism",
+          "scope": "all",
+          "pattern": "民政局|离婚协议|离婚冷静期|财产分割|房产证|亲子鉴定|DNA检测|手术室|输液管|基因突变|闺蜜下午茶|原生家庭|监控录像",
+          "remedy": "Anachronism in historical boudoir drama: use period institutions and artifacts (和离书/放妻书/嫁妆单子/族谱除名/滴血验亲/太医诊脉/手帕交)."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_boudoir_ceo_soap_cliche",
+          "category": "soap_cliche",
+          "scope": "all",
+          "pattern": "女人[，,]?你成功引起了我的注意|嘴角勾起一抹邪魅的弧度|三分薄凉三分讥笑"
+        }
+      ],
+      "fillerRules": []
+    },
+    "urban-tycoon": {
+      "id": "urban-tycoon",
+      "parentGenre": "urban-realism",
+      "title": "都市神豪 / 鉴宝捡漏 / 返利打脸",
+      "registerFormula": "75% 行业行规细节与真金白银筹码交锋 + 25% 干脆利落打脸兑现",
+      "domainSignals": [
+        "拍卖行",
+        "返利",
+        "验资",
+        "包厢",
+        "原石",
+        "古玩",
+        "黑卡",
+        "溢价",
+        "掌眼",
+        "到账"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_tycoon_archaic_wuxia_leak",
+          "category": "register_clash",
+          "scope": "all",
+          "pattern": "阁下莫要欺人太甚|老夫今日便废了你|尔等鼠辈|纳命来",
+          "remedy": "Replace archaic wuxia threats with grounded modern commercial/status leverage."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_tycoon_crowd_gasp_cliche",
+          "category": "reaction_cliche",
+          "scope": "narration",
+          "pattern": "全场倒吸一口凉气|下巴差点惊掉在地上|小小的眼睛里充满了大大的疑惑|静得连一根针掉在地上都能听见"
+        }
+      ],
+      "fillerRules": []
+    },
+    "infinite-dungeon": {
+      "id": "infinite-dungeon",
+      "parentGenre": "mystery-thriller",
+      "title": "无限副本 / 生死智斗 / 序列玩家",
+      "registerFormula": "75% 高压倒计时线索闭环与博弈试探 + 25% 代价清晰的道具协同反杀",
+      "domainSignals": [
+        "副本",
+        "通关",
+        "存活率",
+        "结算",
+        "主神",
+        "玩家",
+        "新人",
+        "隐藏任务",
+        "道具栏",
+        "团灭"
+      ],
+      "registerRules": [
+        {
+          "id": "sub_infinite_xianxia_leak",
+          "category": "genre_leak",
+          "scope": "all",
+          "pattern": "贫道|本座修炼千年|渡劫期|天地灵气浓郁|宗门大比",
+          "remedy": "Keep survival-dungeon register crisp; avoid classical sect cultivation phrasing unless explicitly inside a themed instance."
+        }
+      ],
+      "clicheRules": [
+        {
+          "id": "sub_infinite_leisure_mood_breaker",
+          "category": "tone_drift",
+          "scope": "narration",
+          "pattern": "嗑起?瓜子看戏|优哉游哉地泡了壶茶"
+        }
+      ],
+      "fillerRules": []
+    }
+  }
+}

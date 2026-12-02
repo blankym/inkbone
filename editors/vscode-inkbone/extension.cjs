@@ -26,6 +26,7 @@ function getSettings() {
   return {
     realtime: cfg.get("realtimeDiagnostics", true),
     genre: cfg.get("genre", "") || undefined,
+    subgenre: cfg.get("subgenre", "") || undefined,
     variant: cfg.get("variant", "auto"),
     skipLengthGate: cfg.get("skipLengthGate", true),
     goldenThree: cfg.get("goldenThree", false),
@@ -77,6 +78,7 @@ function activate(context) {
     const result = core.buildEditorDiagnostics(doc.getText(), {
       filePath: doc.isUntitled ? null : doc.fileName,
       genre: settings.genre,
+      subgenre: settings.subgenre,
       variant: settings.variant,
       skipLengthGate: settings.skipLengthGate,
       goldenThree: settings.goldenThree,

@@ -3,15 +3,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileGenresConfig,
+  compileSubgenresConfig,
   compileLinguisticsConfig,
   compileProjectRules,
   compileSeverityConfig,
   compileTraditionalConfig,
   resolveGenreFromConfig,
+  resolveSubgenreFromConfig,
+  splitGenreSubgenreSpec,
   resolvePresetFromConfig,
 } from "./core/config-compiler.mjs";
 
-export { compileProjectRules };
+export { compileProjectRules, splitGenreSubgenreSpec };
 
 // 解析内置配置文件所在目录路径
 const currentFile = fileURLToPath(import.meta.url);
@@ -20,6 +23,7 @@ const rootDir = path.resolve(srcDir, "..");
 const defaultLingPath = path.resolve(rootDir, "configs/zh-linguistics.json");
 const defaultPresetsPath = path.resolve(rootDir, "configs/presets.json");
 const defaultGenresPath = path.resolve(rootDir, "configs/genres.json");
+const defaultSubgenresPath = path.resolve(rootDir, "configs/subgenres.json");
 const defaultMessagesPath = path.resolve(rootDir, "configs/messages.json");
 const defaultTraditionalPath = path.resolve(rootDir, "configs/zh-traditional.json");
 const defaultPlatformsPath = path.resolve(rootDir, "configs/platforms.json");
@@ -27,6 +31,7 @@ const defaultPlatformsPath = path.resolve(rootDir, "configs/platforms.json");
 let cachedLinguistics = null;
 let cachedPresets = null;
 let cachedGenres = null;
+let cachedSubgenres = null;
 let cachedSeverity = null;
 let cachedMessages = null;
 let cachedTraditional = null;
@@ -63,6 +68,36 @@ export function loadGenresConfig(customPath = null) {
 // 根据题材标识解析对应的语域防火墙数据包
 export function resolveGenre(genreName, customPath = null) {
   return resolveGenreFromConfig(loadGenresConfig(customPath), genreName);
+}
+
+// 加载并缓存二级买量子流派与时代断代词表配置
+export function loadSubgenresConfig(customPath = null) {
+  if (!customPath && cachedSubgenres) {
+    return cachedSubgenres;
+  }
+  const targetPath = customPath ? path.resolve(customPath) : defaultSubgenresPath;
+  if (!fs.existsSync(targetPath)) {
+    return compileSubgenresConfig({ subgenres: {} });
+  }
+  const raw = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+  const compiled = compileSubgenresConfig(raw);
+  if (!customPath) {
+    cachedSubgenres = compiled;
+  }
+  return compiled;
+}
+
+// 解析指定的二级子流派数据包
+export function resolveSubgenre(
+  subgenreName,
+  explicitParentGenre = null,
+  customPath = null
+) {
+  return resolveSubgenreFromConfig(
+    loadSubgenresConfig(customPath),
+    subgenreName,
+    explicitParentGenre
+  );
 }
 
 // 加载并缓存大师声口预设门禁参数配置
@@ -214,10 +249,17 @@ export function loadProjectConfig(configPath) {
     merged.whitelistLiterals.push(...loadWhitelistFile(defaultWhitelist));
   }
 
+  const { genre: parsedGenre, subgenre: parsedSubgenre } = splitGenreSubgenreSpec(
+    raw.genre,
+    raw.subgenre
+  );
+
   return {
     path: absPath,
+    raw,
     projectTitle: raw.projectTitle || null,
-    genre: raw.genre || null,
+    genre: parsedGenre,
+    subgenre: parsedSubgenre,
     preset: raw.preset || null,
     variant: raw.variant || null,
     customGates:

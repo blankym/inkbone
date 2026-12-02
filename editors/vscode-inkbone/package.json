@@ -1,8 +1,8 @@
 {
   "name": "inkbone-vscode",
   "displayName": "InkBone（墨骨）中文小说实时质检",
-  "description": "Real-time ESLint-style diagnostics, Quick Fixes, commercial signing & offline AIGC window alarms, character ledger Hover cards, and DOCX/TXT exporter for Chinese long-form fiction (zero dependencies).",
-  "version": "2.2.0",
+  "description": "Real-time ESLint-style diagnostics, Quick Fixes, buyout subgenre & era-anachronism checks, commercial signing & offline AIGC window alarms, character ledger Hover cards, and DOCX/TXT exporter for Chinese long-form fiction (zero dependencies).",
+  "version": "2.3.0",
   "publisher": "blankym",
   "license": "MIT",
   "repository": {
@@ -80,6 +80,20 @@
             "general-clean"
           ],
           "description": "Fallback genre pack id when novel.json is not present."
+        },
+        "inkbone.subgenre": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "era-1980s",
+            "folklore-weird",
+            "martial-sequence",
+            "boudoir-intrigue",
+            "urban-tycoon",
+            "infinite-dungeon"
+          ],
+          "description": "Optional buyout subgenre & era-anachronism pack when novel.json does not specify subgenre."
         },
         "inkbone.variant": {
           "type": "string",

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js >= 18 (zero third-party dependencies)
 metadata:
   author: blankym
-  version: "2.2.0"
+  version: "2.3.0"
   repository: https://github.com/blankym/inkbone
 ---
 
@@ -17,7 +17,7 @@ metadata:
 
 - **路径约定**：本文件所在的目录记作 `SKILL_DIR`。下文所有 `$SKILL_DIR/...` 路径都相对这个目录，不相对小说项目目录。
 - **优先调用顺序**：
-  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 11 个结构化工具（含 `inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、10 个 MCP Prompts（含 `inkbone/signing-editor` 买量主编审读与 `inkbone/human-ear-reviewer` 盲审去 AI 腔审校）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
+  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 14 个结构化工具（含 `inkbone_rename`、`inkbone_verify_rewrite`、`inkbone_seal_volume`、`inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、10 个 MCP Prompts（含 `inkbone/signing-editor` 买量主编审读与 `inkbone/human-ear-reviewer` 盲审去 AI 腔审校）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
   2. 若已全局安装（`npm install -g inkbone`），直接执行 `inkbone <command>`（跨 Windows / macOS / Linux 免配路径）；
   3. 否则通过节点运行本地随包 CLI：
      - macOS / Linux：`SKILL_DIR=/path/to/skills/inkbone`，执行 `node "$SKILL_DIR/bin/inkbone.mjs" <command>`
@@ -29,9 +29,13 @@ metadata:
 
 ## 文件索引
 
-- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 28 条命令，`--version` 查看版本）。
+- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 32 条命令，`--version` 查看版本）。
 - 常用新能力速查：
-  - **七猫/番茄商业买量签约审稿尺（防 1 号模板秒拒）**：`signing-check <第1章或目录> [--blurb <简介.md>] [--json]`，或在 `audit` / `rewrite-prompt` 加 `--signing-guard`，配合 `$SKILL_DIR/prompts/08-signing-editor.md` 模拟买量主编 45 秒初审（专抓前 220 字慢热无危机、前 500 字家长里短伪冲突、金手指开局全剧透泄底、监控白描缺痛感、以及简介卖点晚兑现；它数的是“死/杀/血”这类危机字眼出现了几次，报警清零即可，不要把分数写进节拍表当写作目标）
+  - **全书跨载体安全改名与账实同步**：`rename <小说目录> (--from <旧名> --to <新名> | --pair <旧=新>... | --map <map.json>) [--dry-run] [--no-deprecated] [--force]`，一次性原子更新 `novel.json`、`ledger.json`（含角色快照键与资源键）、`_settlements/*.json`、白名单与章节正文，内置单汉字误伤与同名角色撞车拦截（先 `--dry-run` 预演再落盘）。
+  - **局部改稿“防误删与防越界”差分守卫**：在 `03-targeted-rewriter` 改完单章后运行 `verify-rewrite <改前.md> <改后.md> [--lines <3,7> | --targets <audit.json>] [--ledger <ledger.json> --chapter <N>]`，硬阻断“其余同原文”偷懒省略、必达锚点与原稿已有伏笔道具误删、字数断崖坍缩及非目标段落越界重写。
+  - **百万字长篇分卷封账与休眠龙套归档**：每卷完结后运行 `seal-volume --ledger <ledger.json> --volume <卷号> --to <末章> [--from <首章>] [--title <卷名>] [--dry-run]`，把完结卷章节压缩为脱敏卷摘要、自动休眠长期未出场的边缘龙套（后续 `settle` 重出场自动唤醒），同时保留阵亡防诈尸名单与跨卷资源余额核对种子。
+  - **二级买量子流派与时代断代词表**：运行 `subgenres` 查看内置的 6 个高频买量子流派（`era-1980s` 年代重生断代、`folklore-weird` 规则怪谈、`martial-sequence` 高武灾变、`boudoir-intrigue` 古言宅斗、`urban-tycoon` 都市神豪、`infinite-dungeon` 无限副本），可在 `init` / `audit` / `doctor` 传 `--subgenre <id>` 或 `--genre urban-realism:era-1980s`。
+  - **七猫/番茄商业买量签约审稿尺与黄金三章跨章联检（防 1 号模板秒拒）**：`signing-check <第1章或黄金三章目录> [--blurb <简介.md>] [--json]`，或在 `audit` / `rewrite-prompt` 加 `--signing-guard`，配合 `$SKILL_DIR/prompts/08-signing-editor.md` 模拟买量主编 45 秒初审（专抓前 220 字慢热无危机、前 500 字家长里短伪冲突、金手指开局全剧透泄底、跨章假断章泄气、连憋两章零反杀及简介卖点未兑现；报警清零即可，不要把分数写进节拍表当写作目标）
   - 离线 280 字滑窗结构报警：`aigc-check <章节或目录> [--threshold 0.5] [--json]`，或在 `audit` / `doctor` / `rewrite-prompt` 加 `--aigc-guard`（零 token 定位连续夹心对话模板 `SSS`、大段无对白叙述、删“的”过猛引发的“这/那”激增与实词砖块硬拼）。**它只是烟雾报警器：跨书验证对外部 AI 检测分没有稳定预测力。命中处先用读者的眼光读一遍，确实别扭才改，报警清零就停，不为压分改稿，也不为躲检测改人名。**
   - **audit、aigc-check、signing-check 都是报警器，不是目标**：报错清零就停。稿子好不好，看真人盲读（`eval-pack` / `eval-score`），不看这几把尺子的分数。
   - 安全拆书提取风格与 `customGates`：`style-profile <范文目录> [--out style.json]`
@@ -62,12 +66,13 @@ metadata:
   - `$SKILL_DIR/resources/micro_techniques.md`：制造压迫感、开场写法、对话潜台词，以及常见问题速查
   - `$SKILL_DIR/resources/genre_playbooks/<genre>.md`：9 个题材各自的常见问题和人物说话方式
 
-## 规则分三层
+## 规则分四层
 
 | 层 | 放什么 | 位置 |
 | :--- | :--- | :--- |
 | 通用层 | 换了题材也成立的套话、水话、对称句式、对话标点问题 | `$SKILL_DIR/configs/zh-linguistics.json`，以及 `genres.json` 里的 `universalFillerRules` |
-| 题材层 | 某个题材共有的用词问题，比如古代背景里出现现代网络词 | `genres.json` 各题材包的 `registerRules` / `clicheRules` / `fillerRules` |
+| 题材层 | 某个大类题材共有的用词问题，比如古代背景里出现现代网络词 | `genres.json` 各题材包的 `registerRules` / `clicheRules` / `fillerRules` |
+| 子流派层 | 细分买量赛道与精确年代断代穿帮（如八十年代误出二维码/微信、古言宅斗误出民政局/亲子鉴定） | `$SKILL_DIR/configs/subgenres.json`（可选，`novel.json` 填 `subgenre` 或 `--subgenre` 启用） |
 | 项目层 | 只属于这本书的语体要求和专属禁用词 | 小说目录 `novel.json` 里的 `projectRules`，或它用 `rulesFile` 指向的规则文件 |
 
 - `audit` 和 `doctor` 会从章节所在目录往上找 `novel.json`，使用其中的 `genre`、`preset`、`ledgerFile` 和项目层规则。`--project <目录或文件>` 显式指定，`--no-project` 不用项目配置，`--no-ledger` 不读台账。`doctor` 会递归扫描分卷子目录，跳过隐藏目录和下划线开头的目录（比如 `_原稿备份`、`_reviews`）。

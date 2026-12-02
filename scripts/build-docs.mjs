@@ -13,6 +13,7 @@ const CORE_DIR = "src/core";
 const CONFIG_FILES = [
   "configs/zh-linguistics.json",
   "configs/genres.json",
+  "configs/subgenres.json",
   "configs/presets.json",
   "configs/severity.json",
   "configs/messages.json",

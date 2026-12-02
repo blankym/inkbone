@@ -1,7 +1,7 @@
 {
   "name": "inkbone",
-  "version": "2.2.0",
-  "description": "Zero-dependency Chinese long-form fiction engineering suite: Agent Skill, full MCP server (tools/prompts/resources), commercial signing readiness guard, offline 280-char AIGC window guard, living ledger, style profiler, platform exporter, Traditional Chinese support, Browser Doctor & VS Code linter.",
+  "version": "2.3.0",
+  "description": "Zero-dependency Chinese long-form fiction engineering suite: Agent Skill, full MCP server (14 tools/10 prompts/11 resources), atomic project renamer, targeted rewrite diff guard, Golden-Three arc & commercial signing guard, volume archiver, buyout subgenre packs, Browser Doctor & VS Code linter.",
   "type": "module",
   "bin": {
     "inkbone": "./bin/inkbone.mjs"
@@ -29,7 +29,9 @@
     "./exporter": "./src/exporter.mjs",
     "./browser-doctor": "./src/browser-doctor.mjs",
     "./aigc-guard": "./src/aigc-guard.mjs",
-    "./signing-guard": "./src/signing-guard.mjs"
+    "./signing-guard": "./src/signing-guard.mjs",
+    "./renamer": "./src/renamer.mjs",
+    "./rewrite-guard": "./src/rewrite-guard.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

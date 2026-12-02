@@ -48,10 +48,23 @@ export function formatSigningMarkdown(report) {
     "",
     `- **Overall Score**: \`${report.overallScore} / 100\` | **Grade**: \`${report.grade}\` | **Verdict**: ${report.pass ? "READY FOR SUBMISSION" : "HIGH REJECTION RISK (Revise Ch1 Hook)"}`,
     `- **Golden-Three Progression Signals**: \`${report.progressionPayoffHits}\``,
+  ];
+  if (report.arcSummary && report.arcSummary.chapterCount >= 2) {
+    const links = (report.arcSummary.cliffhangerLinks || [])
+      .map(
+        (lk) =>
+          `Ch${lk.fromChapter}->Ch${lk.toChapter}: ${lk.linked ? "LINKED" : "DEFUSED"}`
+      )
+      .join(" | ");
+    lines.push(
+      `- **Arc Continuity**: \`${links || "N/A"}\` | **Ch1-Ch2 Counter-Payoff**: \`${report.arcSummary.ch12CounterPayoffHits}\``
+    );
+  }
+  lines.push(
     "",
     "| Chapter | Han | Score | Grade | Cold-Open(220) | ScreenStakes(500) | Mundane | SpoilerLeak | Visceral/1k | TailHook |",
-    "| :--- | ---: | ---: | :---: | ---: | ---: | ---: | :---: | ---: | ---: |",
-  ];
+    "| :--- | ---: | ---: | :---: | ---: | ---: | ---: | :---: | ---: | ---: |"
+  );
 
   for (const ch of report.chapters || []) {
     const d = ch.dimensions || {};

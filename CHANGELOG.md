@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.0 — 2026-12
+
+### 新增与改进（源自长篇连载与买量新书实战的五大工程升级 · 完全向后兼容 v2.x）
+- **全书跨载体安全改名与账实同步引擎（`inkbone rename` + `inkbone_rename`）**：
+  - 新增纯内存 `src/core/renamer.mjs` 与事务级协调层 `src/renamer.mjs`，一次性原子同步 `novel.json`、`ledger.json`（含 `characterSnapshots` / `resourceLedger` 键名与正文引用）、`_settlements/*.json`、`.inkbone-whitelist` 与正文章节/大纲；
+  - 支持 `A <-> B` 单遍同步互换（不互相覆盖）与包含超串目标词的幂等升级（如 `开山刀 -> 破限开山刀` 重复运行绝不叠加，且自动避免将子串旧名塞入 `deprecatedTerms` 自残）；
+  - 内置单汉字误伤拦截、台账同名角色快照吞并拦截与 `--dry-run` 零写盘预演，全量内存校验通过后经临时文件原子落盘。
+- **局部改稿“防误删与防越界”差分守卫（`inkbone verify-rewrite` + `inkbone_verify_rewrite`）**：
+  - 新增 `src/core/rewrite-guard.mjs` 与 `src/rewrite-guard.mjs`，专治大模型执行 Stage 4 局部改稿时顺手删丢伏笔道具或偷懒截断：
+    1. `LAZY_OMISSION_PLACEHOLDER`（`error`）：阻断“其余同原文 / 保持原文不变 / 此处省略”等偷懒占位符；
+    2. `ANCHOR_TERM_LOST`（`error`）：核验本章 `requiredAnchors` / `mustInclude` 以及原稿已出现的活跃 `foreshadowing` / `tacticalProps` 锚点改后零丢失；
+    3. `UNREQUESTED_REWRITE_ON_CLEAN_CHAPTER` & `COLLATERAL_LINE_REWRITE`：基于动态规划 LCS 段落对齐，拦截空手术单擅改与超出待改行邻域的大面积越界重写；
+    4. `WORD_COUNT_COLLAPSE`、`DIALOGUE_TURNS_GUTTED` & `ACTIVE_CHARACTER_DROPPED`：监控字数断崖坍缩、对白轮次腰斩与出场角色蒸发。
+- **黄金三章“跨章升级链与真假断章”买量联检（`signing-check` 多章序列模式）**：
+  - `evaluateMultiChapterSigning` 新增跨章断章钩承接检测（`SIGNING_FAKE_CLIFFHANGER_DEFUSION`，拦截“上章刀抵咽喉，下章一觉睡到天亮泡茶算水电费”的假断章泄气）、前两章连憋零反杀检测（`SIGNING_PROLONGED_SUPPRESSION_NO_PAYOFF`）及黄金三章全段简介承诺兑现核验（`SIGNING_BLURB_UNFULFILLED_IN_GOLDEN_THREE`）。
+- **百万字长篇分卷封账与上下文分层（`inkbone seal-volume` + `inkbone_seal_volume`）**：
+  - `ledger-manager` 新增 `sealLedgerVolume`：未结清到期短线道具或存在空摘要章节时 fail-closed 拒封；封账后将旧卷章节压缩归入 `volumeSummaries` 与 `archivedVolumes`，自动休眠长期未出场的边缘龙套至 `dormantCharacterSnapshots`（后续章节 `settle` 重出场时自动无损唤醒恢复历史背包底账），同时固化 `deceasedCharacters` 防诈尸名录与 `closingResourceBalances` 跨卷资源余额种子；
+  - `compileBoundaryPacket` 自动附带脱敏后的 `volumeSummaries` 并支持 `--max-idle` 快照休眠裁剪，同时兼容 `forbiddenTermsBeforeReveal` 与 `mustInclude` 字段别名。
+- **6 个买量高频二级子流派与时代断代防穿帮层（`configs/subgenres.json` + `subgenres` / `--subgenre`）**：
+  - 在不改变原有 9 个主类 ID 的前提下新增四层规则合并（`universal -> genre -> subgenre -> project`），支持 `--subgenre <id>` 或复合写法 `--genre urban-realism:era-1980s`（父子不匹配时显式报错）；
+  - 内置 `era-1980s`（年代重生 · 拦截二维码/微信/高铁/PUA 等现代穿帮）、`folklore-weird`（规则怪谈/中式民俗）、`martial-sequence`（高武灾变序列 · 拦截灵石/筑基等修仙串味）、`boudoir-intrigue`（古言宅斗 · 拦截民政局/亲子鉴定等现代词）、`urban-tycoon`（都市神豪）与 `infinite-dungeon`（无限副本）；
+  - 同步接入 CLI（32 条命令）、MCP（14 Tools + 10 Prompts + 11 Resources）、在线试跑台子流派联动下拉框、VS Code 扩展 `2.3.0` 与 93 项自动化测试。
+
 ## 2.2.0 — 2026-12
 
 ### 更正：几把尺子退回报警器的位置

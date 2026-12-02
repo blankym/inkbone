@@ -9,7 +9,7 @@
 [![Node.js ≥ 18](https://img.shields.io/badge/Node.js-%E2%89%A518-brightgreen.svg)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[中文](README.md) · **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** · **[npm](https://www.npmjs.com/package/inkbone)** · **[Discussions](https://github.com/blankym/inkbone/discussions)** · 9 genre packs · Commercial Signing Guard · Offline 280-Char AIGC Guard · Simplified + Traditional Chinese · Zero-Dep `.docx` / `.zip` Export · Full MCP Server · VS Code Extension · 87 tests
+[中文](README.md) · **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** · **[npm](https://www.npmjs.com/package/inkbone)** · **[Discussions](https://github.com/blankym/inkbone/discussions)** · 9 genre packs + 6 buyout subgenres · Atomic Project Renamer · Rewrite Diff Guard · Commercial Signing & Arc Guard · Volume Archiver · Full MCP Server · VS Code Extension · 93 tests
 
 > **Language note:** Prompts, rule patterns, and CLI findings target **Chinese long-form fiction** (both Simplified and Traditional Chinese). This README documents the architecture and workflow in English.
 
@@ -19,9 +19,9 @@
 
 | How you write | Fastest way to start | What you get immediately |
 | :--- | :--- | :--- |
-| **Web LLMs (DeepSeek / Claude / Gemini)**<br/>*(zero setup)* | Open **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** | Drop a chapter or an entire `chapters/` folder (**100% client-side, zero uploads**) → word-level highlights with **double-click inline editing**, commercial signing + blurb check, cross-chapter echo ranking, **one-click targeted rewrite prompt**, and clean `.txt` / **submission `.docx`** / **bundled `.zip`** export |
-| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 10-prompt fiction workflow + commercial signing guard + offline 280-char AIGC smoke alarm + spoiler-safe living ledger + 9 genre playbooks |
-| **Claude Desktop / Cursor / Windsurf (MCP)** | Add `npx -y inkbone mcp` | One config loads **11 Tools + 10 Prompts + 11 Resources** — no separate skill setup needed |
+| **Web LLMs (DeepSeek / Claude / Gemini)**<br/>*(zero setup)* | Open **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** | Drop a chapter or an entire `chapters/` folder (**100% client-side, zero uploads**) → word-level highlights with **double-click inline editing**, buyout subgenre & signing checks, cross-chapter echo ranking, **one-click targeted rewrite prompt**, and clean `.txt` / **submission `.docx`** / **bundled `.zip`** export |
+| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 10-prompt fiction workflow + atomic project renamer + rewrite diff guard + commercial signing guard + volume archiver + 9 genre playbooks |
+| **Claude Desktop / Cursor / Windsurf (MCP)** | Add `npx -y inkbone mcp` | One config loads **14 Tools + 10 Prompts + 11 Resources** — no separate skill setup needed |
 | **VS Code / Cursor & Terminal CLI** | `npx inkbone audit ch01.md` or install [VS Code Extension](editors/vscode-inkbone/) | Clone-free CLI checkups, copyright-safe style profiling, live squiggly diagnostics, **character ledger Hover cards**, and **status-bar platform word-count delta** |
 
 ---
@@ -49,11 +49,11 @@ Longer prompts cannot enforce themselves once rules drift out of context. **InkB
 
 ### How It Differs from Pure-Prompt Writing Kits
 
-| Area | Typical Prompt-Only Kits | InkBone v2.2 |
+| Area | Typical Prompt-Only Kits | InkBone v2.3 |
 | :--- | :--- | :--- |
-| **Register & Cliché Control** | Relies on LLM willpower; drifts after a few thousand characters | **Deterministic code linter** with 9 genre packs, Simplified/Traditional auto-detection, and project overrides |
-| **Continuity & Anti-Spoiler** | Stuffs the entire outline into context and leaks twists early | **Living Ledger (`packet` + `settle` + `check-ledger`)**: redacts un-revealed `fullTruth` as `[REDACTED]` and guards against deceased characters reappearing |
-| **Review Grounding** | Models hallucinate quotes and rewrite your voice | **`verify-review` hard gate**: rejects any review item missing verbatim text or giving stylistic meddling advice |
+| **Register & Cliché Control** | Relies on LLM willpower; drifts after a few thousand characters | **Deterministic code linter** with 9 genre packs + 6 era/buyout subgenres, Simplified/Traditional auto-detection, and project overrides |
+| **Continuity & Book Refactoring** | Stuffs the entire outline into context; renaming cast or passing 100 chapters breaks state | **Living Ledger + Volume Archiver + Atomic Renamer (`packet` / `settle` / `seal-volume` / `rename`)**: redacts un-revealed twists and re-awakens dormant NPCs |
+| **Review & Rewrite Grounding** | Models hallucinate quotes, delete plot props, or output "(rest unchanged)" | **`verify-review` + `verify-rewrite` hard gates**: rejects fake quotes, lost anchors, lazy omission placeholders, and collateral rewrites |
 | **Friction & Privacy** | Locked to one IDE or requires cloud uploads | **Static zero-upload web app** + `npx` CLI + zero-dependency MCP server + VS Code linter |
 | **Quality Metric** | Easily degenerates into gaming AIGC detectors | **Smoke alarms stop at zero; never edits to chase detector scores**, tallying human-only blind ballots (`eval-pack` / `eval-score`) |
 
@@ -167,7 +167,7 @@ Then just talk to your agent:
 ### Path 3: Zero-Dependency MCP Server, Hooks & VS Code Extension
 
 InkBone ships a **zero-dependency stdio MCP server** exposing:
-- **11 Tools**: `inkbone_audit`, `inkbone_doctor`, `inkbone_signing_check`, `inkbone_aigc_check`, `inkbone_packet`, `inkbone_settle`, `inkbone_check_ledger`, `inkbone_verify_review`, `inkbone_normalize`, `inkbone_style_profile`, `inkbone_export`;
+- **14 Tools**: `inkbone_audit`, `inkbone_doctor`, `inkbone_signing_check`, `inkbone_aigc_check`, `inkbone_verify_rewrite`, `inkbone_rename`, `inkbone_seal_volume`, `inkbone_packet`, `inkbone_settle`, `inkbone_check_ledger`, `inkbone_verify_review`, `inkbone_normalize`, `inkbone_style_profile`, `inkbone_export`;
 - **10 Stage Prompts**: `inkbone/style-architect` through `inkbone/signing-editor` and `inkbone/human-ear-reviewer` (passing `genre` automatically attaches the matching playbook);
 - **11 Read-Only Resources**: `inkbone://playbooks/<genre>` (9 playbooks), micro-techniques guide, and 10 before/after cases.
 
@@ -249,8 +249,8 @@ The `prompts/` directory defines ten stage prompts (`00`–`09`), with CLI/MCP e
    - `08-signing-editor.md` (optional for commercial buyout Chapter 1) simulates a 45-second signing editor screen.
    - `09-human-ear-reviewer.md` catches five semantic LLM prose habits invisible to regexes (As-You-Know dialogue, stage-gesture ping-pong, turn-based NPCs, teleport seams, modifier padding).
    - `verify-review` rejects any item whose quote is absent from the chapter or whose feedback meddles with prose style.
-6. **Targeted revision (`03-targeted-rewriter.md`)**: edits only verified review items and flagged line numbers, then re-audits.
-7. **Post-chapter settlement & ledger health (`07-chapter-settler.md` + `settle` / `check-ledger`)**: non-destructively merges chapter summaries, 8-field character snapshots, and foreshadowing state transitions into `ledger.json`, flagging overdue setups before the next chapter starts.
+6. **Targeted revision & diff guard (`03-targeted-rewriter.md` + `verify-rewrite`)**: edits only verified review items and flagged line numbers; `verify-rewrite` blocks lazy omission placeholders, lost foreshadowing anchors, and out-of-scope collateral rewrites.
+7. **Post-chapter settlement, volume sealing & cast rename (`07-chapter-settler.md` + `settle` / `seal-volume` / `rename`)**: merges chapter summaries and snapshots into `ledger.json`, compacts finished volumes via `seal-volume`, and renames cast/terms atomically via `rename`.
 8. **Post-freeze scan (`detect`, optional)**: records one external scan after locking the chapter; never loops to chase detector scores.
 
 ### What It Checks
@@ -270,13 +270,14 @@ The `prompts/` directory defines ten stage prompts (`00`–`09`), with CLI/MCP e
 
 Warnings exit `0` for human judgment; hard errors and high-frequency blocking violations exit non-zero for CI. Pass `--strict` to fail on all gates.
 
-### Three-Layer Rules
+### Four-Layer Rules
 
-`audit` and `doctor` walk upward from chapter files to discover `novel.json` and merge three rule layers:
+`audit` and `doctor` walk upward from chapter files to discover `novel.json` and merge four rule layers:
 
 1. **Universal (`configs/zh-linguistics.json`, `configs/zh-traditional.json`)**: cross-genre clichés, filler phrases, punctuation, and Simplified/Traditional hygiene.
 2. **Genre (`configs/genres.json`)**: 9 built-in genre packs catching cross-genre register leakage.
-3. **Project (`novel.json` + `.inkbone-whitelist`)**: book-specific vocabulary, `customGates` from `style-profile`, literal whitelists, and `disabledRuleIds`.
+3. **Subgenre (`configs/subgenres.json`)**: 6 optional buyout subgenre & era-anachronism packs (`era-1980s`, `folklore-weird`, `martial-sequence`, `boudoir-intrigue`, `urban-tycoon`, `infinite-dungeon`).
+4. **Project (`novel.json` + `.inkbone-whitelist`)**: book-specific vocabulary, `customGates` from `style-profile`, literal whitelists, and `disabledRuleIds`.
 
 Before promoting a rule above the project layer, run `npx inkbone rule-stats --human <human-corpus> --ai <ai-drafts>` to confirm human authors do not write the same pattern frequently.
 
@@ -292,17 +293,17 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 
 ---
 
-## Genre Packs & 28-Command Reference
+## Genre Packs & 32-Command Reference
 
 <details>
-<summary>Expand 9 built-in genre packs (run <code>npx inkbone genres</code> to inspect)</summary>
+<summary>Expand 9 built-in genre packs & 6 buyout subgenres (run <code>npx inkbone genres</code> / <code>npx inkbone subgenres</code> to inspect)</summary>
 
 - `classical-xianxia`: classical cultivation and xianxia
-- `historical-court`: historical intrigue and period drama
+- `historical-court`: historical intrigue and period drama (subgenre: `boudoir-intrigue`)
 - `wuxia-jianghu`: traditional martial-arts fiction
-- `mystery-thriller`: crime, folklore horror, and rule-based suspense
-- `urban-realism`: contemporary urban, workplace, and realistic drama
-- `scifi-wasteland`: sci-fi, cyberpunk, and post-apocalyptic survival
+- `mystery-thriller`: crime, folklore horror, and rule-based suspense (subgenres: `folklore-weird`, `infinite-dungeon`)
+- `urban-realism`: contemporary urban, workplace, and realistic drama (subgenres: `era-1980s`, `urban-tycoon`)
+- `scifi-wasteland`: sci-fi, cyberpunk, and post-apocalyptic survival (subgenre: `martial-sequence`)
 - `light-fantasy`: brisk light-novel / system comedy
 - `romance-emotional`: historical and contemporary romance
 - `general-clean`: neutral cross-genre baseline
@@ -311,16 +312,17 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 
 | Group | Command | Purpose |
 | :--- | :--- | :--- |
-| Living ledger | `genres` / `init` | List all 9 genre packs / scaffold `novel.json` and `ledger.json` |
+| Living ledger | `genres` / `subgenres` / `init` | List 9 genre packs & 6 buyout subgenres / scaffold `novel.json` and `ledger.json` |
 | | `import-ledger` / `backfill-prompt` | Scan existing chapters, mine candidate character names & merge ledger / emit batched `settle --batch` prompts for unsettled chapters |
-| | `packet` | Compile spoiler-safe context with un-revealed `fullTruth` redacted and optional snapshot pruning |
-| | `check-ledger` / `settle` | Validate ledger health, tactical props & resource balances / merge single or `--batch` settlement JSON cleanly |
+| | `packet` | Compile spoiler-safe context with redacted `fullTruth`, `volumeSummaries`, and snapshot pruning |
+| | `check-ledger` / `settle` / `seal-volume` | Validate ledger health & cross-volume balances / merge settlements / **compact finished volumes & archive dormant NPC snapshots** |
+| | `rename` | **Atomically rename cast/terms across `novel.json`, `ledger.json`, `_settlements/`, whitelist & chapters with collision guards** |
 | Format & QA | `normalize` / `check-outline` | Strip asterisks & normalize dashes / verify Stage 1 beat outlines |
-| | `audit` / `doctor` | Single-chapter audit (Simplified/Traditional + deceased/world-rule/golden-three/`--signing-guard`/`--aigc-guard` guards) / full or incremental checkup (`--chapters` / `--changed`) |
-| | `signing-check` | Qimao/Fanqie 45-second commercial signing readiness check (cold-open stakes, hate-point, spoiler leak, visceral pulse & blurb promise check) |
-| | `aigc-check` / `rewrite-prompt` | Zero-token 280-char sliding-window AIGC structural & lexical guard / emit a copy-ready targeted rewrite prompt for web LLMs |
+| | `audit` / `doctor` | Single-chapter audit (Simplified/Traditional + subgenre/deceased/world-rule/`--signing-guard`/`--aigc-guard`) / full or incremental checkup |
+| | `signing-check` | Qimao/Fanqie commercial signing & Golden-Three arc check (cold-open stakes, spoiler lock, fake cliffhanger defusion & payoff arc) |
+| | `aigc-check` / `rewrite-prompt` / `verify-rewrite` | 280-char AIGC structural guard / emit targeted rewrite prompt / **guard Stage 4 rewrites against lost anchors, lazy omissions & collateral edits** |
 | Style & publish | `style-profile` / `export` | Copyright-safe statistical style profiler / clean `.txt`, **editorial `.docx`**, and **`.zip`** export for `qidian`, `fanqie`, `qimao`, `jjwxc` |
-| Protocol | `mcp` | Start the zero-dependency stdio MCP server (11 tools, 10 prompts, 11 resources) |
+| Protocol | `mcp` | Start the zero-dependency stdio MCP server (14 tools, 10 prompts, 11 resources) |
 
 <details>
 <summary>Expand review, blind evaluation & rule calibration commands (11 advanced commands)</summary>
@@ -341,16 +343,16 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 
 </details>
 
-Run `npx inkbone --help` for daily commands, or `npx inkbone --help-all` for all 28 commands.
+Run `npx inkbone --help` for daily commands, or `npx inkbone --help-all` for all 32 commands.
 
 ---
 
 ## Layout & Development
 
 ```text
-bin/  src/         CLI, zero-dependency core engine (signing guard, AIGC window guard, style profiler, DOCX/ZIP exporter, Browser Doctor) & full MCP server
-configs/           Universal rules, 9 genre packs, Traditional Chinese layer, 4 platform presets, gates & zh/en catalog
-docs/              Browser-only static playground (double-click inline editing + signing/AIGC guards) & Browser Doctor (.docx / .zip export)
+bin/  src/         CLI, zero-dependency core engine (renamer, rewrite guard, signing guard, volume archiver, DOCX/ZIP exporter) & full MCP server
+configs/           Universal rules, 9 genre packs, 6 buyout subgenre packs, Traditional Chinese layer, 4 platform presets, gates & zh/en catalog
+docs/              Browser-only static playground (double-click inline editing + subgenre/signing/AIGC guards) & Browser Doctor
 editors/           Standalone zero-dependency VS Code / Cursor real-time linter + ledger Hover cards & word-count status bar
 examples/          MCP client config & Claude Code PostToolUse Hook templates
 prompts/           10 staged drafting, review, commercial signing, human-ear De-AI & settlement prompts (00–09)
@@ -358,11 +360,11 @@ resources/         Before/after examples, micro-techniques, 9 genre playbooks, e
 benchmarks/        4 original eval seeds, de-identified AIGC window calibration pairs & reproducible comparison report
 evals/             Runtime-agnostic skill trigger eval set
 skills/inkbone/    Generated self-contained skill package (do not edit directly)
-tests/             87 unit tests
+tests/             93 unit tests
 ```
 
 ```bash
-npm test               # Run all 87 tests (zero-Han-literal, signing guard, 280-char AIGC guard, full MCP, zh-hant, DOCX/ZIP export, VS Code core, docs & skill sync)
+npm test               # Run all 93 tests (zero-Han-literal, atomic renamer, rewrite guard, volume archiver, subgenres, signing & AIGC guards, full MCP, DOCX/ZIP, docs & skill sync)
 npm run build:skill    # Repackage skills/inkbone after editing sources/configs/prompts/README
 npm run check:skill    # Verify skills/inkbone matches sources (enforced in CI)
 npm run build:docs     # Sync browser playground docs/vendor after editing src/core or configs

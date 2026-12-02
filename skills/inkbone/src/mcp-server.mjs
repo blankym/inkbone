@@ -1,4 +1,4 @@
-// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(11) + Prompts(10) + Resources(11) 三件套
+// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(14) + Prompts(10) + Resources(11) 三件套
 // 自动兼容 NDJSON 与 Content-Length 两种帧协议
 import fs from "node:fs";
 import path from "node:path";
@@ -9,7 +9,12 @@ import { compileBoundaryPacket } from "./boundary-compiler.mjs";
 import { diagnoseProject } from "./doctor.mjs";
 import { normalizeProseText, normalizeFiles } from "./normalizer.mjs";
 import { validateEvidenceReview } from "./evidence-validator.mjs";
-import { validateLedger, applyChapterSettlement, applyBatchSettlement } from "./ledger-manager.mjs";
+import {
+  validateLedger,
+  applyChapterSettlement,
+  applyBatchSettlement,
+  sealLedgerVolume,
+} from "./ledger-manager.mjs";
 import { formatAuditMarkdown, formatDoctorMarkdown } from "./formatter.mjs";
 import { analyzeStyleProfile, formatStyleProfileMarkdown } from "./style-profiler.mjs";
 import { formatChapterForPlatform, exportChapters } from "./exporter.mjs";
@@ -24,6 +29,16 @@ import {
   checkSigningFiles,
   formatSigningMarkdown,
 } from "./signing-guard.mjs";
+import {
+  renameInLedger,
+  renameInProseText,
+  renameAcrossProject,
+} from "./renamer.mjs";
+import {
+  verifyTargetedRewrite,
+  verifyRewriteFiles,
+  formatRewriteVerifyMarkdown,
+} from "./rewrite-guard.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
 const rootDir = path.resolve(path.dirname(currentFile), "..");
@@ -162,12 +177,12 @@ export const MCP_RESOURCES = RESOURCE_ENTRIES.map(({ uri, name, description, mim
   mimeType,
 }));
 
-// 暴露给 MCP 客户端的 11 个结构化工具声明与参数 Schema
+// 暴露给 MCP 客户端的 14 个结构化工具声明与参数 Schema
 export const MCP_TOOLS = [
   {
     name: "inkbone_packet",
     description:
-      "Compile a spoiler-safe drafting context packet for chapter N from ledger.json (redacts unrevealed fullTruth and locked futureBlueprints, filters closed foreshadowing, and optionally scopes characterSnapshots).",
+      "Compile a spoiler-safe drafting context packet for chapter N from ledger.json (redacts unrevealed fullTruth, locked futureBlueprints & volumeSummaries, filters closed foreshadowing, and scopes characterSnapshots).",
     inputSchema: {
       type: "object",
       properties: {
@@ -181,6 +196,10 @@ export const MCP_TOOLS = [
           items: { type: "string" },
           description: "Optional active character list to prune characterSnapshots",
         },
+        maxIdleChapters: {
+          type: "number",
+          description: "Optional max idle chapters before omitting minor character snapshots",
+        },
         includeClosedForeshadowing: { type: "boolean" },
       },
       required: ["chapter"],
@@ -189,13 +208,14 @@ export const MCP_TOOLS = [
   {
     name: "inkbone_audit",
     description:
-      "Run InkBone deterministic chapter audit (ledger boundaries, deceased-character guard, genre register, Traditional/Simplified script variant, stock phrases, density tics, degeneration, and subject continuity).",
+      "Run InkBone deterministic chapter audit (ledger boundaries, deceased-character guard, genre & subgenre register, Traditional/Simplified script variant, stock phrases, density tics, degeneration, and subject continuity).",
     inputSchema: {
       type: "object",
       properties: {
         filePath: { type: "string", description: "Path to chapter .md/.txt file" },
         text: { type: "string", description: "Inline chapter prose (alternative to filePath)" },
-        genre: { type: "string", description: "Genre pack id (e.g. classical-xianxia, urban-realism)" },
+        genre: { type: "string", description: "Genre pack id or composite genre:subgenre (e.g. urban-realism:era-1980s)" },
+        subgenre: { type: "string", description: "Optional subgenre pack id (e.g. era-1980s, folklore-weird, martial-sequence, boudoir-intrigue)" },
         preset: { type: "string", description: "Optional preset id" },
         variant: { type: "string", enum: ["auto", "zh-hans", "zh-hant"], description: "Script variant (default auto)" },
         ledgerPath: { type: "string", description: "Optional path to ledger.json" },
@@ -234,6 +254,7 @@ export const MCP_TOOLS = [
           description: "One or more chapter files or directories",
         },
         genre: { type: "string" },
+        subgenre: { type: "string", description: "Optional subgenre id (e.g. era-1980s, martial-sequence)" },
         variant: { type: "string", enum: ["auto", "zh-hans", "zh-hant"] },
         chapters: { type: "string", description: "Optional chapter filter spec (e.g. 40-45,48)" },
         ledgerPath: { type: "string" },
@@ -387,6 +408,82 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "inkbone_rename",
+    description:
+      "Atomically rename character names, skills, or terms across novel.json, ledger.json (including snapshot keys & resource keys), _settlements/*.json, whitelist, and chapters with collision & 1-Han safety guards.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pairs: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              from: { type: "string" },
+              to: { type: "string" },
+            },
+            required: ["from", "to"],
+          },
+          description: "Rename pairs [{ from, to }]",
+        },
+        targetPath: { type: "string", description: "Project root directory or chapter directory" },
+        ledgerPath: { type: "string", description: "Optional explicit ledger.json path" },
+        ledger: { type: "object", description: "Optional inline ledger object (in-memory mode)" },
+        text: { type: "string", description: "Optional inline prose string (in-memory mode)" },
+        dryRun: { type: "boolean", description: "Preview changes without writing files" },
+        force: { type: "boolean", description: "Allow target-key merge or 1-Han source if intentional" },
+        recordDeprecated: { type: "boolean", description: "Record safe retired names in ledger.deprecatedTerms (default true)" },
+      },
+      required: ["pairs"],
+    },
+  },
+  {
+    name: "inkbone_verify_rewrite",
+    description:
+      "Verify a targeted Stage 4 chapter rewrite against the original draft: blocks lazy omission placeholders, lost plot/foreshadowing anchors, word-count collapse, and out-of-scope collateral paragraph rewrites.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        beforePath: { type: "string", description: "Original chapter path before rewrite" },
+        afterPath: { type: "string", description: "Rewritten chapter path" },
+        beforeText: { type: "string", description: "Inline original chapter text" },
+        afterText: { type: "string", description: "Inline rewritten chapter text" },
+        targetLines: {
+          description: "Flagged line spec (e.g. '3,7,12-15' or [3,7])",
+        },
+        targetsPath: { type: "string", description: "Optional path to audit JSON report" },
+        ledgerPath: { type: "string", description: "Optional ledger.json path for anchor & character checks" },
+        ledger: { type: "object", description: "Optional inline ledger object" },
+        chapter: { type: "number", description: "Optional chapter number" },
+        requiredAnchors: { type: "array", items: { type: "string" } },
+        strict: { type: "boolean" },
+        format: { type: "string", enum: ["json", "md"] },
+      },
+    },
+  },
+  {
+    name: "inkbone_seal_volume",
+    description:
+      "Seal a completed volume in a long-form ledger: compact settled chapters into volumeSummaries, archive dormant minor character snapshots while preserving deceased anti-zombie guards and cross-volume resource balances.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ledgerPath: { type: "string", description: "Path to ledger.json" },
+        ledger: { type: "object", description: "Inline ledger object (alternative to ledgerPath)" },
+        volumeNumber: { type: "number", description: "Volume number (>= 1)" },
+        title: { type: "string", description: "Optional volume title" },
+        fromChapter: { type: "number", description: "Optional start chapter of the volume" },
+        toChapter: { type: "number", description: "End chapter of the volume" },
+        summary: { type: "string", description: "Optional custom volume summary" },
+        keepRecentChapters: { type: "number", description: "Trailing chapters kept in active chapters[] (default 3)" },
+        dormantAfterChapters: { type: "number", description: "Idle chapters threshold to archive minor snapshots (default 25)" },
+        dryRun: { type: "boolean" },
+        force: { type: "boolean" },
+      },
+      required: ["volumeNumber", "toChapter"],
+    },
+  },
 ];
 
 // 辅助读取台账对象（支持文件路径或内联对象）
@@ -418,6 +515,7 @@ function executeToolCall(name, rawArgs = {}) {
           : "";
     const packet = compileBoundaryPacket(ledger, Number(args.chapter), prevText, {
       activeCharacters: args.activeCharacters,
+      maxIdleChapters: args.maxIdleChapters,
       includeClosedForeshadowing: Boolean(args.includeClosedForeshadowing),
     });
     return {
@@ -470,6 +568,7 @@ function executeToolCall(name, rawArgs = {}) {
 
     const report = auditChapterText(text, {
       genre: args.genre || project?.genre || null,
+      subgenre: args.subgenre || project?.subgenre || null,
       presetName: args.preset || project?.preset || null,
       customGates: project?.customGates || null,
       variant: args.variant || project?.variant || "auto",
@@ -517,6 +616,7 @@ function executeToolCall(name, rawArgs = {}) {
     }
     const diag = diagnoseProject(targets, {
       genre: args.genre || project?.genre || undefined,
+      subgenre: args.subgenre || project?.subgenre || undefined,
       presetName: project?.preset || undefined,
       customGates: project?.customGates || null,
       variant: args.variant || project?.variant || "auto",
@@ -746,6 +846,115 @@ function executeToolCall(name, rawArgs = {}) {
     return {
       content: [{ type: "text", text: outText }],
       structuredContent: report,
+    };
+  }
+
+  if (name === "inkbone_rename") {
+    if (!Array.isArray(args.pairs) || args.pairs.length === 0) {
+      throw new Error("Non-empty pairs array is required for inkbone_rename.");
+    }
+    if (args.ledger || typeof args.text === "string") {
+      const ledgerOut = args.ledger
+        ? renameInLedger(args.ledger, args.pairs, {
+            allowSingleChar: Boolean(args.force),
+            allowTargetMerge: Boolean(args.force),
+            recordDeprecated: args.recordDeprecated !== false,
+          })
+        : null;
+      const proseOut =
+        typeof args.text === "string"
+          ? renameInProseText(args.text, args.pairs, {
+              allowSingleChar: Boolean(args.force),
+            })
+          : null;
+      const payload = { ledgerResult: ledgerOut, proseResult: proseOut };
+      return {
+        content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+        structuredContent: payload,
+      };
+    }
+    if (!args.targetPath) {
+      throw new Error("Provide targetPath (or inline ledger/text) for inkbone_rename.");
+    }
+    const report = renameAcrossProject(args.targetPath, args.pairs, {
+      ledgerPath: args.ledgerPath,
+      dryRun: Boolean(args.dryRun),
+      force: Boolean(args.force),
+      recordDeprecated: args.recordDeprecated !== false,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(report, null, 2) }],
+      structuredContent: report,
+    };
+  }
+
+  if (name === "inkbone_verify_rewrite") {
+    let report = null;
+    if (typeof args.beforeText === "string" && typeof args.afterText === "string") {
+      let ledger = args.ledger || null;
+      if (!ledger && typeof args.ledgerPath === "string" && args.ledgerPath.trim()) {
+        const absL = path.resolve(args.ledgerPath);
+        if (!fs.existsSync(absL)) throw new Error(`Ledger file not found: ${absL}`);
+        ledger = JSON.parse(fs.readFileSync(absL, "utf8"));
+      }
+      report = verifyTargetedRewrite(args.beforeText, args.afterText, {
+        targetLines: args.targetLines,
+        ledger,
+        chapterNumber: args.chapter,
+        requiredAnchors: args.requiredAnchors,
+        strict: Boolean(args.strict),
+      });
+    } else if (typeof args.beforePath === "string" && typeof args.afterPath === "string") {
+      report = verifyRewriteFiles(args.beforePath, args.afterPath, {
+        targetLines: args.targetLines,
+        targetsPath: args.targetsPath,
+        ledger: args.ledger,
+        ledgerPath: args.ledgerPath,
+        chapterNumber: args.chapter,
+        requiredAnchors: args.requiredAnchors,
+        strict: Boolean(args.strict),
+      });
+    } else {
+      throw new Error(
+        "Provide either (beforeText & afterText) or (beforePath & afterPath) for inkbone_verify_rewrite."
+      );
+    }
+    const outText =
+      args.format === "json"
+        ? JSON.stringify(report, null, 2)
+        : formatRewriteVerifyMarkdown(report);
+    return {
+      content: [{ type: "text", text: outText }],
+      structuredContent: report,
+    };
+  }
+
+  if (name === "inkbone_seal_volume") {
+    const { ledger, ledgerPath } = resolveLedgerArg(args);
+    const sealed = sealLedgerVolume(ledger, {
+      volumeNumber: args.volumeNumber,
+      title: args.title,
+      fromChapter: args.fromChapter,
+      toChapter: args.toChapter,
+      summary: args.summary,
+      keepRecentChapters: args.keepRecentChapters,
+      dormantAfterChapters: args.dormantAfterChapters,
+      force: Boolean(args.force),
+    });
+    const wroteFile = Boolean(ledgerPath && !args.dryRun);
+    if (wroteFile) {
+      fs.writeFileSync(ledgerPath, JSON.stringify(sealed.ledger, null, 2) + "\n");
+    }
+    const payload = {
+      wroteFile,
+      ledgerPath,
+      sealReport: sealed.sealReport,
+      health: validateLedger(sealed.ledger),
+      ...(ledgerPath ? {} : { ledger: sealed.ledger }),
+    };
+    return {
+      content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+      structuredContent: payload,
     };
   }
 

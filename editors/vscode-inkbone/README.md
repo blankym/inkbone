@@ -19,7 +19,7 @@
    ```bash
    cd editors/vscode-inkbone
    npx @vscode/vsce package --allow-missing-repository
-   code --install-extension inkbone-vscode-2.2.0.vsix
+   code --install-extension inkbone-vscode-2.3.0.vsix
    ```
 
 > **Obsidian 复用提示**：`diagnostics-core.mjs` 与 `src/core/` 完全纯 JS 且零第三方依赖，可无缝封装为 Obsidian CodeMirror 6 实时 linter 插件。
