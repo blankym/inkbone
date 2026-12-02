@@ -113,6 +113,8 @@ export function writeBlindPack(pack, outDir, options = {}) {
   const ballot = {
     kind: "inkbone-ballot",
     reader: "",
+    // 真人读者填 human，模型扮演的读者填 model；eval-score 默认只统计 human
+    readerType: "",
     pairs: pack.pairs.map((p) => ({ pair: p.pair, choice: "", skimX: [], skimY: [], notes: "" })),
   };
   fs.writeFileSync(path.join(packetDir, "ballot.json"), JSON.stringify(ballot, null, 2) + "\n");
@@ -147,33 +149,63 @@ export function signTestPValue(wins, losses) {
   return Math.min(1, Math.round(2 * tail * 10000) / 10000);
 }
 
+// 识别选票的读者类型：human（真人）/ model（模型扮演）/ unspecified（未填写）
+export function ballotReaderType(ballot) {
+  const t = String((ballot && ballot.readerType) || "").trim().toLowerCase();
+  if (t === "human") return "human";
+  if (t === "model" || t === "ai" || t === "llm") return "model";
+  return "unspecified";
+}
+
+function emptyTally() {
+  return { A: 0, B: 0, tie: 0, blank: 0, ballots: 0 };
+}
+
 // 汇总读者选票：每组的选择映射回 A/B，统计胜率、平局与跳读引文
+// 默认只把真人票计入胜率；模型票与未填类型的票按类型单列，不混进结论
 export function scoreBallots(key, ballots, options = {}) {
   const byPair = new Map(key.pairs.map((p) => [p.pair, p]));
   const texts = options.texts || null;
+  const counted = new Set(["human"]);
+  if (options.includeModel) counted.add("model");
+  if (options.includeUnspecified) counted.add("unspecified");
   const tally = { A: 0, B: 0, tie: 0, blank: 0 };
+  const byReaderType = { human: emptyTally(), model: emptyTally(), unspecified: emptyTally() };
   const skim = { A: 0, B: 0 };
   const invalidQuotes = [];
   const perPair = new Map();
+  let countedBallots = 0;
   for (const ballot of ballots) {
+    const type = ballotReaderType(ballot);
+    const isCounted = counted.has(type);
+    const bucket = byReaderType[type];
+    bucket.ballots += 1;
+    if (isCounted) countedBallots += 1;
     for (const entry of ballot.pairs || []) {
       const p = byPair.get(entry.pair);
       if (!p) continue;
       const row = perPair.get(entry.pair) || { pair: entry.pair, A: 0, B: 0, tie: 0 };
       const choice = String(entry.choice || "").trim().toUpperCase();
       if (choice === "X" || choice === "Y") {
-        tally[p[choice]] += 1;
-        row[p[choice]] += 1;
+        bucket[p[choice]] += 1;
+        if (isCounted) {
+          tally[p[choice]] += 1;
+          row[p[choice]] += 1;
+        }
       } else if (choice === "TIE" || choice === "=" || choice === "SAME") {
-        tally.tie += 1;
-        row.tie += 1;
+        bucket.tie += 1;
+        if (isCounted) {
+          tally.tie += 1;
+          row.tie += 1;
+        }
       } else {
-        tally.blank += 1;
+        bucket.blank += 1;
+        if (isCounted) tally.blank += 1;
       }
       for (const side of ["X", "Y"]) {
         const quotes = entry[`skim${side}`] || [];
         const version = p[side];
-        skim[version] += quotes.length;
+        if (isCounted) skim[version] += quotes.length;
         if (texts && texts[entry.pair]) {
           const body = texts[entry.pair][version].replace(/\s+/gu, "");
           for (const q of quotes) {
@@ -183,8 +215,16 @@ export function scoreBallots(key, ballots, options = {}) {
           }
         }
       }
-      perPair.set(entry.pair, row);
+      if (isCounted) perPair.set(entry.pair, row);
     }
+  }
+  const warnings = [];
+  if (byReaderType.human.ballots === 0) {
+    warnings.push("No human ballots: the win rate below does not reflect real readers.");
+  }
+  const excluded = ballots.length - countedBallots;
+  if (excluded > 0) {
+    warnings.push(`${excluded} ballot(s) excluded from the tally (model or unspecified readerType); see byReaderType.`);
   }
   const decided = tally.A + tally.B;
   return {
@@ -192,6 +232,9 @@ export function scoreBallots(key, ballots, options = {}) {
     labels: key.labels,
     generation: key.generation || null,
     ballots: ballots.length,
+    countedBallots,
+    countedReaderTypes: [...counted],
+    byReaderType,
     tally,
     winRate: {
       A: decided ? Math.round((tally.A / decided) * 1000) / 1000 : null,
@@ -201,6 +244,7 @@ export function scoreBallots(key, ballots, options = {}) {
     skimMarks: skim,
     invalidQuotes,
     perPair: [...perPair.values()],
+    warnings,
   };
 }
 

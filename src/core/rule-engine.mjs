@@ -1696,8 +1696,9 @@ export function checkGoldenOpeningPacing(rawContent, customLingConfig) {
 
   const effectiveDrought =
     firstDialogueAtHan !== null ? firstDialogueAtHan : accumulatedHan;
+  // 即使首屏有对白，若前 380 字冲突/危机动作词不足 2 处（如仅聊水电费或日常寒暄），同样判定为慢热伪冲突开局
   const slowStart =
-    !hasOpeningDialogue && (effectiveDrought > maxDroughtHan || conflictHits < 2);
+    (!hasOpeningDialogue && effectiveDrought > maxDroughtHan) || conflictHits < 2;
 
   return {
     slowStart,

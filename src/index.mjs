@@ -132,3 +132,11 @@ export {
   checkFilesAigcRisk,
   formatAigcCheckMarkdown,
 } from "./aigc-guard.mjs";
+export {
+  extractSigningParagraphs,
+  extractPromiseKeywords,
+  evaluateSigningReadiness,
+  evaluateMultiChapterSigning,
+  checkSigningFiles,
+  formatSigningMarkdown,
+} from "./signing-guard.mjs";

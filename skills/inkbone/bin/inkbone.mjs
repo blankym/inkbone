@@ -46,6 +46,8 @@ import {
   checkFilesAigcRisk,
   formatAigcCheckMarkdown,
   collectCharacterNames,
+  checkSigningFiles,
+  formatSigningMarkdown,
 } from "../src/index.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
@@ -61,6 +63,8 @@ function parseFlags(args) {
   const flags = {};
   const multiValueKeys = new Set(["ai", "human", "vocab", "outline", "a", "b"]);
   const booleanKeys = new Set([
+    "include-model",
+    "include-unspecified",
     "check",
     "strip-bold",
     "fix-emdash",
@@ -83,6 +87,7 @@ function parseFlags(args) {
     "golden-three",
     "batch",
     "aigc-guard",
+    "signing-guard",
   ]);
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i];
@@ -208,7 +213,18 @@ function resolveGitChangedFiles(targetDir, gitRef) {
   }
 }
 
-// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 25 条命令）
+// 读取可选的 --blurb 简介文件（显式传参但文件不存在时立即 fail-closed 报错退出）
+function resolveBlurbText(flags) {
+  if (typeof flags.blurb !== "string" || !flags.blurb.trim()) return "";
+  const blurbPath = path.resolve(flags.blurb);
+  if (!fs.existsSync(blurbPath)) {
+    console.error(`Error: Blurb file not found: ${blurbPath}`);
+    process.exit(2);
+  }
+  return fs.readFileSync(blurbPath, "utf8");
+}
+
+// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 28 条命令）
 function printHelp(showAll = false) {
   const daily = [
     `InkBone CLI ${CLI_VERSION} - local checks, living ledger, style profiler, exporter & MCP server for Chinese long-form fiction`,
@@ -227,14 +243,17 @@ function printHelp(showAll = false) {
     "  inkbone normalize <file|dir>... [--check] [--strip-bold] [--fix-emdash] [--project <dir|novel.json>] [--no-project]",
     "                                                    Deterministic formatting & pause-punctuation cleaner (zero tokens)",
     "  inkbone audit <file.md> [--genre <id>] [--preset <id>] [--variant auto|zh-hans|zh-hant] [--format json|md] [--lang zh|en]",
-    "                [--ledger <ledger.json> --chapter <n> --prev <prev.md> --skip-length] [--outline-chapter <outline.md>] [--golden-three] [--aigc-guard] [--strict]",
+    "                [--ledger <ledger.json> --chapter <n> --prev <prev.md> --skip-length] [--outline-chapter <outline.md>]",
+    "                [--golden-three] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--strict]",
     "                                                    Run boundary, deceased-guard, register, rhetoric, density & continuity audit",
     "  inkbone doctor <file|dir>... [--genre <id>] [--variant auto|zh-hans|zh-hant] [--chapters <40-45>] [--changed [ref]]",
     "                 [--outline <dir|file>...] [--ledger <ledger.json>] [--aigc-guard] [--lang zh|en] [--json]",
     "                                                    Full or incremental multi-chapter checkup (preserves cross-chapter echo)",
+    "  inkbone signing-check <ch1.md|dir>... [--blurb <blurb.md>] [--json]",
+    "                                                    Commercial signing readiness audit (Qimao/Fanqie 45s editor screen: stakes, hate-point, anti-spoiler & pulse)",
     "  inkbone aigc-check <file|dir>... [--threshold <0.5>] [--ledger <ledger.json>] [--json]",
     "                                                    Offline 280-char sliding-window AIGC structural & lexical guard (zero tokens)",
-    "  inkbone rewrite-prompt <file.md> [--genre <id>] [--variant auto|zh-hans|zh-hant] [--aigc-guard] [--lang zh|en] [--skip-length]",
+    "  inkbone rewrite-prompt <file.md> [--genre <id>] [--variant auto|zh-hans|zh-hant] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--lang zh|en] [--skip-length]",
     "                                                    Audit chapter and output a copy-ready targeted rewrite prompt",
     "  inkbone check-ledger <ledger.json> [--current <n>] [--overdue <20>]",
     "                                                    Check ledger health (duplicates, reveal order, resource balance, overdue foreshadowing)",
@@ -246,21 +265,21 @@ function printHelp(showAll = false) {
     "                                                    Copyright-safe statistical style profile & suggested customGates",
     "  inkbone export <file|dir>... --platform <qidian|fanqie|qimao|jjwxc> [--out <dir>] [--merge-out <book.txt>] [--docx-out <sub.docx>] [--zip-out <pkg.zip>] [--indent] [--check]",
     "                                                    Clean Markdown & export chapters/submission DOCX/ZIP for web-fiction platforms",
-    "  inkbone mcp                                       Start zero-dependency stdio MCP server (10 tools, 8 prompts, 11 resources)",
+    "  inkbone mcp                                       Start zero-dependency stdio MCP server (11 tools, 10 prompts, 11 resources)",
   ];
 
   const advanced = [
     "",
     "Review, Blind Evaluation & Rule Calibration Commands:",
     "  inkbone check-outline <file|dir>...               Check Stage 1 beat outlines for placeholders & required dramatic facets",
-    "  inkbone verify-review <chapter.md> <review.json>  Verify verbatim quotes in logic & cold-reader reviews",
-    "  inkbone review-save <chapter.md> <review.json> --kind <logic|reader> [--model <reviewer>] [--writer-model <writer>] [--dir <dir>] [--force]",
+    "  inkbone verify-review <chapter.md> <review.json>  Verify verbatim quotes in logic, cold-reader, signing & ear reviews",
+    "  inkbone review-save <chapter.md> <review.json> --kind <logic|reader|signing|ear> [--model <reviewer>] [--writer-model <writer>] [--dir <dir>] [--force]",
     "                                                    Verify then archive a review with the chapter hash",
     "  inkbone review-stats <dir|file>... [--json]       Count archived review items by category and show latest trends",
     "  inkbone eval-pack --a <dir|file>... --b <dir|file>... --out <dir> [--label-a <name>] [--label-b <name>] [--seed <n>]",
     "                                                    Build a blind A/B reading packet (packet/ for readers, key.json for you)",
-    "  inkbone eval-score --key <key.json> <ballot.json>... [--json]",
-    "                                                    Tally blind ballots: wins, ties, sign-test p, skim marks",
+    "  inkbone eval-score --key <key.json> <ballot.json>... [--include-model] [--include-unspecified] [--json]",
+    "                                                    Tally blind ballots (human ballots only by default): wins, ties, sign-test p, skim marks",
     "  inkbone profile <file.md> [--full]                Measure 20+ linguistic fingerprint metrics",
     "  inkbone calibrate <dir|file>... [--out <ref.json>] [--label <name>]",
     "                                                    Build a human reference range (statistics only)",
@@ -430,6 +449,8 @@ async function main() {
       outlineText,
       skipLengthGate: Boolean(flags["skip-length"]),
       goldenThree: Boolean(flags["golden-three"]),
+      signingGuard: Boolean(flags["signing-guard"]),
+      blurbText: resolveBlurbText(flags),
       aigcGuard: Boolean(flags["aigc-guard"]),
       aigcThreshold: flags.threshold ? Number(flags.threshold) : undefined,
       strict: Boolean(flags.strict),
@@ -593,7 +614,12 @@ async function main() {
     }
     const key = JSON.parse(fs.readFileSync(path.resolve(flags.key), "utf8"));
     const ballots = positional.map((f) => JSON.parse(fs.readFileSync(path.resolve(f), "utf8")));
-    const score = scoreBallots(key, ballots, { texts: loadPairTexts(key) });
+    const score = scoreBallots(key, ballots, {
+      texts: loadPairTexts(key),
+      includeModel: Boolean(flags["include-model"]),
+      includeUnspecified: Boolean(flags["include-unspecified"]),
+    });
+    for (const w of score.warnings) console.error(`[inkbone] ${w}`);
     console.log(JSON.stringify(score, null, 2));
     return;
   }
@@ -634,6 +660,23 @@ async function main() {
       minRatio: flags["min-ratio"] ? Number(flags["min-ratio"]) : undefined,
     });
     console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+
+  if (command === "signing-check") {
+    if (positional.length === 0) {
+      console.error("Error: Provide <ch1.md> or <directory> for signing-check.");
+      process.exit(2);
+    }
+    const report = checkSigningFiles(positional, {
+      blurbPath: typeof flags.blurb === "string" ? flags.blurb : undefined,
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatSigningMarkdown(report));
+    }
+    process.exitCode = report.pass ? 0 : 1;
     return;
   }
 
@@ -961,6 +1004,8 @@ async function main() {
       ledger,
       chapterNumber: flags.chapter ? Number(flags.chapter) : null,
       skipLengthGate: Boolean(flags["skip-length"]),
+      signingGuard: Boolean(flags["signing-guard"]),
+      blurbText: resolveBlurbText(flags),
       aigcGuard: Boolean(flags["aigc-guard"]),
       aigcThreshold: flags.threshold ? Number(flags.threshold) : undefined,
       strict: Boolean(flags.strict),

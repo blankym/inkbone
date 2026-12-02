@@ -9,7 +9,7 @@
 [![Node.js ≥ 18](https://img.shields.io/badge/Node.js-%E2%89%A518-brightgreen.svg)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[中文](README.md) · **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** · **[npm](https://www.npmjs.com/package/inkbone)** · **[Discussions](https://github.com/blankym/inkbone/discussions)** · 9 genre packs · Offline 280-Char AIGC Guard · Simplified + Traditional Chinese · Zero-Dep `.docx` / `.zip` Export · Full MCP Server · VS Code Extension · 80 tests
+[中文](README.md) · **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** · **[npm](https://www.npmjs.com/package/inkbone)** · **[Discussions](https://github.com/blankym/inkbone/discussions)** · 9 genre packs · Commercial Signing Guard · Offline 280-Char AIGC Guard · Simplified + Traditional Chinese · Zero-Dep `.docx` / `.zip` Export · Full MCP Server · VS Code Extension · 87 tests
 
 > **Language note:** Prompts, rule patterns, and CLI findings target **Chinese long-form fiction** (both Simplified and Traditional Chinese). This README documents the architecture and workflow in English.
 
@@ -19,9 +19,9 @@
 
 | How you write | Fastest way to start | What you get immediately |
 | :--- | :--- | :--- |
-| **Web LLMs (DeepSeek / Claude / Gemini)**<br/>*(zero setup)* | Open **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** | Drop a chapter or an entire `chapters/` folder (**100% client-side, zero uploads**) → word-level highlights with **double-click inline editing**, cross-chapter echo ranking, **one-click targeted rewrite prompt**, and clean `.txt` / **submission `.docx`** / **bundled `.zip`** export |
-| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 8-stage fiction workflow + offline 280-char AIGC structural guard + spoiler-safe living ledger + local linting + 9 genre playbooks |
-| **Claude Desktop / Cursor / Windsurf (MCP)** | Add `npx -y inkbone mcp` | One config loads **10 Tools + 8 Prompts + 11 Resources** — no separate skill setup needed |
+| **Web LLMs (DeepSeek / Claude / Gemini)**<br/>*(zero setup)* | Open **[Live Playground & Browser Doctor](https://blankym.github.io/inkbone/)** | Drop a chapter or an entire `chapters/` folder (**100% client-side, zero uploads**) → word-level highlights with **double-click inline editing**, commercial signing + blurb check, cross-chapter echo ranking, **one-click targeted rewrite prompt**, and clean `.txt` / **submission `.docx`** / **bundled `.zip`** export |
+| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 10-prompt fiction workflow + commercial signing guard + offline 280-char AIGC smoke alarm + spoiler-safe living ledger + 9 genre playbooks |
+| **Claude Desktop / Cursor / Windsurf (MCP)** | Add `npx -y inkbone mcp` | One config loads **11 Tools + 10 Prompts + 11 Resources** — no separate skill setup needed |
 | **VS Code / Cursor & Terminal CLI** | `npx inkbone audit ch01.md` or install [VS Code Extension](editors/vscode-inkbone/) | Clone-free CLI checkups, copyright-safe style profiling, live squiggly diagnostics, **character ledger Hover cards**, and **status-bar platform word-count delta** |
 
 ---
@@ -41,7 +41,7 @@ Longer prompts cannot enforce themselves once rules drift out of context. **InkB
 
 ![InkBone Browser Playground: inline word-level highlights, rhythm strip, and one-click targeted rewrite prompt](docs/assets/playground-audit.png)
 
-> **Tab 1 (Single Chapter Audit)** runs pure ES Modules inside your browser: drag-and-drop `.md`/`.txt`, automatic Simplified/Traditional Chinese rule switching, inline `<mark>` highlights, double-click inline editing, Golden-Three & **offline 280-char AIGC window guard (`--aigc-guard`)** toggles, paragraph rhythm strip, and a **one-click targeted rewrite prompt** ready to paste back into any web LLM.
+> **Tab 1 (Single Chapter Audit)** runs pure ES Modules inside your browser: drag-and-drop `.md`/`.txt`, automatic Simplified/Traditional Chinese rule switching, inline `<mark>` highlights, double-click inline editing, Golden-Three, **commercial signing guard (`--signing-guard` + blurb promise linkage)** & **offline 280-char AIGC window guard (`--aigc-guard`)** toggles, paragraph rhythm strip, and a **one-click targeted rewrite prompt** ready to paste back into any web LLM.
 
 ![InkBone Browser Doctor: multi-chapter sorting, cross-chapter echo detection, Top 10 clichés, and auto-mined ledger](docs/assets/playground-book-doctor.png)
 
@@ -49,13 +49,13 @@ Longer prompts cannot enforce themselves once rules drift out of context. **InkB
 
 ### How It Differs from Pure-Prompt Writing Kits
 
-| Area | Typical Prompt-Only Kits | InkBone v2.1 |
+| Area | Typical Prompt-Only Kits | InkBone v2.2 |
 | :--- | :--- | :--- |
 | **Register & Cliché Control** | Relies on LLM willpower; drifts after a few thousand characters | **Deterministic code linter** with 9 genre packs, Simplified/Traditional auto-detection, and project overrides |
 | **Continuity & Anti-Spoiler** | Stuffs the entire outline into context and leaks twists early | **Living Ledger (`packet` + `settle` + `check-ledger`)**: redacts un-revealed `fullTruth` as `[REDACTED]` and guards against deceased characters reappearing |
 | **Review Grounding** | Models hallucinate quotes and rewrite your voice | **`verify-review` hard gate**: rejects any review item missing verbatim text or giving stylistic meddling advice |
 | **Friction & Privacy** | Locked to one IDE or requires cloud uploads | **Static zero-upload web app** + `npx` CLI + zero-dependency MCP server + VS Code linter |
-| **Quality Metric** | Easily degenerates into gaming AIGC detectors | **Never edits to chase detector scores**; optimizes for human blind reading (`eval-pack` / `eval-score`) |
+| **Quality Metric** | Easily degenerates into gaming AIGC detectors | **Smoke alarms stop at zero; never edits to chase detector scores**, tallying human-only blind ballots (`eval-pack` / `eval-score`) |
 
 ---
 
@@ -146,7 +146,7 @@ Open **[https://blankym.github.io/inkbone/](https://blankym.github.io/inkbone/)*
 
 ### Path 2: One-Line Agent Skill (`npx skills add`)
 
-`skills/inkbone/` follows the open `agentskills` spec and bundles `SKILL.md`, the CLI, configs, 8 stage prompts, and craft playbooks:
+`skills/inkbone/` follows the open `agentskills` spec and bundles `SKILL.md`, the CLI, configs, 10 stage prompts, and craft playbooks:
 
 ```bash
 npx skills add blankym/inkbone
@@ -167,8 +167,8 @@ Then just talk to your agent:
 ### Path 3: Zero-Dependency MCP Server, Hooks & VS Code Extension
 
 InkBone ships a **zero-dependency stdio MCP server** exposing:
-- **10 Tools**: `inkbone_audit`, `inkbone_doctor`, `inkbone_aigc_check`, `inkbone_packet`, `inkbone_settle`, `inkbone_check_ledger`, `inkbone_verify_review`, `inkbone_normalize`, `inkbone_style_profile`, `inkbone_export`;
-- **8 Stage Prompts**: `inkbone/style-architect` through `inkbone/chapter-settler` (passing `genre` automatically attaches the matching playbook);
+- **11 Tools**: `inkbone_audit`, `inkbone_doctor`, `inkbone_signing_check`, `inkbone_aigc_check`, `inkbone_packet`, `inkbone_settle`, `inkbone_check_ledger`, `inkbone_verify_review`, `inkbone_normalize`, `inkbone_style_profile`, `inkbone_export`;
+- **10 Stage Prompts**: `inkbone/style-architect` through `inkbone/signing-editor` and `inkbone/human-ear-reviewer` (passing `genre` automatically attaches the matching playbook);
 - **11 Read-Only Resources**: `inkbone://playbooks/<genre>` (9 playbooks), micro-techniques guide, and 10 before/after cases.
 
 Add to Claude Desktop / Cursor / Windsurf (see [examples/mcp-config.json](examples/mcp-config.json)):
@@ -237,15 +237,17 @@ Four everyday workflows (replace `npx inkbone` with `inkbone` if installed globa
 
 ## Workflow & Core Engine
 
-The `prompts/` directory defines eight stages (`00`–`07`), with CLI/MCP enforcing deterministic gates between stages:
+The `prompts/` directory defines ten stage prompts (`00`–`09`), with CLI/MCP enforcing deterministic gates between stages:
 
 1. **Register contract (`00-style-architect.md`)**: derives the genre pack, three-tier character voice matrix, and banned terms into `novel.json`.
 2. **Beat plan (`01-beat-planner.md`)**: pulls spoiler-safe context via `packet`, lays out information placement and scene beats, and pauses for author sign-off before drafting. `check-outline` catches leftover `[待补充]` placeholders.
 3. **Drafting (`02-paratactic-renderer.md`)**: continues directly from the prior chapter's ending state without echoing the previous ending or copying beat-sheet prose.
-4. **Local audit (`audit` / `doctor`)**: reports blocking errors and line-level warnings (Chinese default, `--lang en` supported, auto Simplified/Traditional detection).
-5. **Grounded review (`04`, `05` + `verify-review` / `review-save`)**:
+4. **Local audit (`audit` / `doctor` / `signing-check` / `aigc-check`)**: reports blocking errors and line-level warnings (Chinese default, `--lang en` supported, auto Simplified/Traditional detection).
+5. **Grounded review (`04`, `05`, `08`, `09` + `verify-review` / `review-save`)**:
    - `04-evidence-reviewer.md` audits causality, timelines, physics, and character motivation.
    - `05-reader-simulator.md` runs two passes: a cold reader with zero lore context, and a genre veteran scanning for drag or register slips.
+   - `08-signing-editor.md` (optional for commercial buyout Chapter 1) simulates a 45-second signing editor screen.
+   - `09-human-ear-reviewer.md` catches five semantic LLM prose habits invisible to regexes (As-You-Know dialogue, stage-gesture ping-pong, turn-based NPCs, teleport seams, modifier padding).
    - `verify-review` rejects any item whose quote is absent from the chapter or whose feedback meddles with prose style.
 6. **Targeted revision (`03-targeted-rewriter.md`)**: edits only verified review items and flagged line numbers, then re-audits.
 7. **Post-chapter settlement & ledger health (`07-chapter-settler.md` + `settle` / `check-ledger`)**: non-destructively merges chapter summaries, 8-field character snapshots, and foreshadowing state transitions into `ledger.json`, flagging overdue setups before the next chapter starts.
@@ -258,11 +260,12 @@ The `prompts/` directory defines eight stages (`00`–`07`), with CLI/MCP enforc
 | Ledger, tactical props & world rules | Missing required anchors, premature spoilers before `revealChapter`, deprecated terms, opening echoing the prior ending; **deceased/departed characters acting or speaking outside flashbacks (`DECEASED_CHARACTER_APPEARANCE`)**; **short-term tactical props past `mustResolveByChapter` (`UNRESOLVED_TACTICAL_PROP`)**; **executable world-rule invariants (`WORLD_RULE_VIOLATION`)**; **numeric resource ledger balance continuity (`RESOURCE_LEDGER_MISMATCH`)** | `error` / `warning` |
 | Format, length & calendar claims | Markdown asterisks, inline ledger notes like `(余13滴)`, mismatched quote-length claims; **intra-chapter lunar calendar span contradicting "half a month" claims (`CALENDAR_SPAN_CONTRADICTION`)** | `error` / `warning` |
 | Golden-three opening retention | With `--golden-three`, flags slow openings (first 380 Han chars) that lack spoken dialogue and immediate conflict/action signals (`GOLDEN_OPENING_SLOW_START`) | `warning` |
+| Commercial signing readiness | `signing-check` or `--signing-guard` flags slow cold opens (first 220 Han), mundane chores (first 500 Han), premature panel walkthrough spoilers, flat CCTV pulse, and delayed blurb hooks (smoke alarm only) | `warning` |
 | Model degeneration | Verbatim line/sentence loops, truncated endings, garbled characters, AI refusal/meta-leakage | `error` / `warning` |
 | Subject continuity | Subjectless action right after another character's action; three consecutive paragraphs opening the same way | `warning` |
 | Register & script variant | Modern slang in period settings, invalid traditional time counts, archaic phrasing in urban fiction; **auto Simplified/Traditional Chinese & HK/TW web-novel rules** | `warning` (escalates on high density) |
 | Clichés & density | Stock micro-acting phrases, symmetric skeletons, panel dossier recitation, excessive similes/exclamation marks/ellipses, telegraphic over-compression guard | `warning` (escalates on high density) |
-| Offline AIGC window guard | `aigc-check` or `--aigc-guard` scans 280-char windows for `N/A/Q/S/M` paragraph cadence entropy, sandwich-quote (`SSS`) streaks, U-shaped `的` starvation rebound, narration `这/那` demonstrative spikes, and `>=6`-char compound modifier bricks | `warning` / `info` |
+| Offline AIGC window guard | `aigc-check` or `--aigc-guard` scans 280-char windows for `N/A/Q/S/M` paragraph cadence entropy, sandwich-quote (`SSS`) streaks, `的`-starvation rebound (smoke alarm only; does not predict detector scores), narration `这/那` demonstrative spikes, and `>=6`-char compound modifier bricks | `warning` / `info` |
 | Statistical fingerprint | 20+ metrics (MATTR-50, sentence-length CV, cadence entropy, `的`-modifier density) compared against human reference ranges | `info` (diagnostic only) |
 
 Warnings exit `0` for human judgment; hard errors and high-frequency blocking violations exit non-zero for CI. Pass `--strict` to fail on all gates.
@@ -289,7 +292,7 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 
 ---
 
-## Genre Packs & 27-Command Reference
+## Genre Packs & 28-Command Reference
 
 <details>
 <summary>Expand 9 built-in genre packs (run <code>npx inkbone genres</code> to inspect)</summary>
@@ -313,10 +316,11 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 | | `packet` | Compile spoiler-safe context with un-revealed `fullTruth` redacted and optional snapshot pruning |
 | | `check-ledger` / `settle` | Validate ledger health, tactical props & resource balances / merge single or `--batch` settlement JSON cleanly |
 | Format & QA | `normalize` / `check-outline` | Strip asterisks & normalize dashes / verify Stage 1 beat outlines |
-| | `audit` / `doctor` | Single-chapter audit (Simplified/Traditional + deceased/world-rule/golden-three/`--aigc-guard` guards) / full or incremental checkup (`--chapters` / `--changed`) |
+| | `audit` / `doctor` | Single-chapter audit (Simplified/Traditional + deceased/world-rule/golden-three/`--signing-guard`/`--aigc-guard` guards) / full or incremental checkup (`--chapters` / `--changed`) |
+| | `signing-check` | Qimao/Fanqie 45-second commercial signing readiness check (cold-open stakes, hate-point, spoiler leak, visceral pulse & blurb promise check) |
 | | `aigc-check` / `rewrite-prompt` | Zero-token 280-char sliding-window AIGC structural & lexical guard / emit a copy-ready targeted rewrite prompt for web LLMs |
 | Style & publish | `style-profile` / `export` | Copyright-safe statistical style profiler / clean `.txt`, **editorial `.docx`**, and **`.zip`** export for `qidian`, `fanqie`, `qimao`, `jjwxc` |
-| Protocol | `mcp` | Start the zero-dependency stdio MCP server (10 tools, 8 prompts, 11 resources) |
+| Protocol | `mcp` | Start the zero-dependency stdio MCP server (11 tools, 10 prompts, 11 resources) |
 
 <details>
 <summary>Expand review, blind evaluation & rule calibration commands (11 advanced commands)</summary>
@@ -327,7 +331,7 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 | | `review-save` | Verify and archive a review JSON with chapter SHA-256 and model metadata |
 | | `review-stats` | Compare issue counts and skip points across saved review revisions |
 | | `eval-pack` | Build an anonymized X/Y blind reading packet alongside a private `key.json` |
-| | `eval-score` | Tally blind reader ballots with win rates, sign-test p-values, and skip-quote verification |
+| | `eval-score` | Tally human blind reader ballots (`readerType: "human"` by default) with win rates, sign-test p-values, and skip-quote verification |
 | Calibration & logs | `profile` | Compute 20+ linguistic fingerprint metrics for a chapter |
 | | `calibrate` | Generate statistics-only p10/median/p90 reference ranges from a human corpus |
 | | `rule-stats` | Measure per-rule hit rates per 10k characters across human vs. AI texts |
@@ -337,28 +341,28 @@ Beyond deterministic linting, InkBone bundles practical plotting and editing gui
 
 </details>
 
-Run `npx inkbone --help` for daily commands, or `npx inkbone --help-all` for all 27 commands.
+Run `npx inkbone --help` for daily commands, or `npx inkbone --help-all` for all 28 commands.
 
 ---
 
 ## Layout & Development
 
 ```text
-bin/  src/         CLI, zero-dependency core engine (AIGC window guard, style profiler, DOCX/ZIP exporter, Browser Doctor) & full MCP server
+bin/  src/         CLI, zero-dependency core engine (signing guard, AIGC window guard, style profiler, DOCX/ZIP exporter, Browser Doctor) & full MCP server
 configs/           Universal rules, 9 genre packs, Traditional Chinese layer, 4 platform presets, gates & zh/en catalog
-docs/              Browser-only static playground (double-click inline editing + AIGC window guard) & Browser Doctor (.docx / .zip export)
+docs/              Browser-only static playground (double-click inline editing + signing/AIGC guards) & Browser Doctor (.docx / .zip export)
 editors/           Standalone zero-dependency VS Code / Cursor real-time linter + ledger Hover cards & word-count status bar
 examples/          MCP client config & Claude Code PostToolUse Hook templates
-prompts/           8 staged drafting, review & settlement prompts (00–07)
+prompts/           10 staged drafting, review, commercial signing, human-ear De-AI & settlement prompts (00–09)
 resources/         Before/after examples, micro-techniques, 9 genre playbooks, eval guide
 benchmarks/        4 original eval seeds, de-identified AIGC window calibration pairs & reproducible comparison report
 evals/             Runtime-agnostic skill trigger eval set
 skills/inkbone/    Generated self-contained skill package (do not edit directly)
-tests/             80 unit tests
+tests/             87 unit tests
 ```
 
 ```bash
-npm test               # Run all 80 tests (zero-Han-literal, 280-char AIGC guard, full MCP, zh-hant, DOCX/ZIP export, VS Code core, docs & skill sync)
+npm test               # Run all 87 tests (zero-Han-literal, signing guard, 280-char AIGC guard, full MCP, zh-hant, DOCX/ZIP export, VS Code core, docs & skill sync)
 npm run build:skill    # Repackage skills/inkbone after editing sources/configs/prompts/README
 npm run check:skill    # Verify skills/inkbone matches sources (enforced in CI)
 npm run build:docs     # Sync browser playground docs/vendor after editing src/core or configs

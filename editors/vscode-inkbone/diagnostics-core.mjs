@@ -58,6 +58,14 @@ export function buildEditorDiagnostics(text, options = {}) {
     projectRules: project ? project.rules : null,
     ledger,
     skipLengthGate: options.skipLengthGate !== false,
+    goldenThree: Boolean(options.goldenThree || project?.customGates?.goldenThree),
+    signingGuard: Boolean(options.signingGuard || project?.customGates?.signingGuard),
+    blurbText: typeof options.blurbText === "string" ? options.blurbText : "",
+    aigcGuard: Boolean(options.aigcGuard || project?.customGates?.aigcGuard),
+    aigcThreshold:
+      options.aigcThreshold !== undefined
+        ? Number(options.aigcThreshold)
+        : project?.customGates?.aigcWindowThreshold,
   });
 
   const messages = options.messagesConfig || loadMessagesConfig();

@@ -19,9 +19,9 @@ import {
   buildSubmissionDocxBytes,
 } from "./vendor/core/exporter.mjs";
 
-const DRAFT_STORAGE_KEY = "inkbone_playground_draft_v2";
+export const DRAFT_STORAGE_KEY = "inkbone_playground_draft_v2";
 
-const state = {
+export const state = {
   lingConfig: null,
   genresConfig: null,
   presetsConfig: null,
@@ -349,11 +349,58 @@ function startInlineLineEdit(rowEl, textCell, zeroLineIdx) {
   });
 }
 
-function saveDraftToLocal(text) {
+export function saveDraftToLocal(explicitText) {
   try {
-    window.localStorage.setItem(DRAFT_STORAGE_KEY, String(text || ""));
+    const store = globalThis.window?.localStorage || globalThis.localStorage;
+    if (!store) return;
+    const textVal =
+      explicitText !== undefined
+        ? String(explicitText || "")
+        : String(el("chapterInput")?.value || "");
+    const payload = {
+      text: textVal,
+      genre: String(el("genreSelect")?.value || ""),
+      variant: String(el("variantSelect")?.value || "auto"),
+      characters: String(el("charactersInput")?.value || ""),
+      protagonist: String(el("protagonistInput")?.value || ""),
+      blurb: String(el("blurbInput")?.value || ""),
+      goldenThree: Boolean(el("goldenThreeCheck")?.checked),
+      signingGuard: Boolean(el("signingGuardCheck")?.checked),
+      aigcGuard: Boolean(el("aigcGuardCheck")?.checked),
+    };
+    store.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // 忽略隐私模式下 localStorage 写入失败
+  }
+}
+
+export function loadDraftFromLocal() {
+  try {
+    const store = globalThis.window?.localStorage || globalThis.localStorage;
+    if (!store) return null;
+    const raw = store.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && typeof parsed.text === "string" && parsed.text.trim()) {
+        return parsed;
+      }
+    } catch {
+      // 兼容早期纯字符串草稿存档
+      if (raw.trim()) return { text: raw };
+    }
+  } catch {
+    // 忽略隐私模式下 localStorage 读取失败
+  }
+  return null;
+}
+
+function clearDraftFromLocal() {
+  try {
+    const store = globalThis.window?.localStorage || globalThis.localStorage;
+    if (store) store.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // 忽略隐私模式下 localStorage 清理失败
   }
 }
 
@@ -476,15 +523,17 @@ function renderFindings(result) {
   }
 }
 
-function runAudit() {
+export function runAudit() {
   if (!state.lingConfig) return;
   const text = el("chapterInput").value;
   const genre = el("genreSelect").value;
   const variant = el("variantSelect").value || "auto";
   const characterNames = parseCharacterList(el("charactersInput").value);
   const protagonistName = el("protagonistInput").value.trim();
+  const blurbText = el("blurbInput") ? el("blurbInput").value.trim() : "";
   const skipLengthGate = el("skipLengthCheck").checked;
   const goldenThree = el("goldenThreeCheck") ? el("goldenThreeCheck").checked : false;
+  const signingGuard = el("signingGuardCheck") ? el("signingGuardCheck").checked : false;
   const aigcGuard = el("aigcGuardCheck") ? el("aigcGuardCheck").checked : false;
   const strict = el("strictModeCheck").checked;
 
@@ -493,6 +542,8 @@ function runAudit() {
     variant,
     skipLengthGate,
     goldenThree,
+    signingGuard,
+    blurbText,
     aigcGuard,
     strict,
     characterNames,
@@ -545,7 +596,7 @@ async function copyRewritePrompt() {
   }
 }
 
-function runNormalize() {
+export function runNormalize() {
   if (!state.lingConfig) return;
   const inputEl = el("chapterInput");
   const notice = el("normalizeNotice");
@@ -560,6 +611,7 @@ function runNormalize() {
   notice.style.display = "block";
   if (res.changed) {
     inputEl.value = res.output;
+    saveDraftToLocal(res.output);
     notice.className = "status-banner ok";
     notice.textContent = `${msgs.normalizeChanged || ""} (${res.findingCount})`;
     runAudit();
@@ -574,7 +626,9 @@ function handleLocalFileRead(file) {
   const msgs = state.samples.uiMessages || {};
   const reader = new FileReader();
   reader.onload = () => {
-    el("chapterInput").value = String(reader.result || "");
+    const imported = String(reader.result || "");
+    el("chapterInput").value = imported;
+    saveDraftToLocal(imported);
     const notice = el("normalizeNotice");
     notice.style.display = "block";
     notice.className = "status-banner ok";
@@ -584,14 +638,20 @@ function handleLocalFileRead(file) {
   reader.readAsText(file, "utf-8");
 }
 
-function applyAuditPreset(preset) {
+export function applyAuditPreset(preset, clearSavedDraft = false) {
   state.activeAuditPresetId = preset.id;
   el("genreSelect").value = preset.genre;
   el("variantSelect").value = preset.variant || "auto";
   el("charactersInput").value = preset.characters || "";
   el("protagonistInput").value = preset.protagonist || "";
+  if (el("blurbInput")) {
+    el("blurbInput").value = preset.blurb || "";
+  }
   el("chapterInput").value = preset.text;
   el("normalizeNotice").style.display = "none";
+  if (clearSavedDraft) {
+    clearDraftFromLocal();
+  }
 
   for (const btn of el("auditPresetBtns").querySelectorAll("button")) {
     btn.classList.toggle("active", btn.dataset.presetId === preset.id);
@@ -948,9 +1008,13 @@ async function init() {
     }
     genreSelect.addEventListener("change", () => {
       renderGenreMeta();
+      saveDraftToLocal();
       runAudit();
     });
-    el("variantSelect").addEventListener("change", runAudit);
+    el("variantSelect").addEventListener("change", () => {
+      saveDraftToLocal();
+      runAudit();
+    });
     bookGenreSelect.addEventListener("change", runBookDoctor);
 
     // 填充平台导出下拉框
@@ -967,32 +1031,71 @@ async function init() {
       const btn = createNode("button", "chip-btn", preset.label);
       btn.type = "button";
       btn.dataset.presetId = preset.id;
-      btn.addEventListener("click", () => applyAuditPreset(preset));
+      btn.addEventListener("click", () => applyAuditPreset(preset, true));
       presetContainer.appendChild(btn);
     }
     el("runAuditBtn").addEventListener("click", runAudit);
     el("normalizeBtn").addEventListener("click", runNormalize);
     el("skipLengthCheck").addEventListener("change", runAudit);
     if (el("goldenThreeCheck")) {
-      el("goldenThreeCheck").addEventListener("change", runAudit);
+      el("goldenThreeCheck").addEventListener("change", () => {
+        saveDraftToLocal();
+        runAudit();
+      });
+    }
+    if (el("signingGuardCheck")) {
+      el("signingGuardCheck").addEventListener("change", () => {
+        saveDraftToLocal();
+        runAudit();
+      });
     }
     if (el("aigcGuardCheck")) {
-      el("aigcGuardCheck").addEventListener("change", runAudit);
+      el("aigcGuardCheck").addEventListener("change", () => {
+        saveDraftToLocal();
+        runAudit();
+      });
     }
     el("strictModeCheck").addEventListener("change", runAudit);
     let inputTimer = null;
-    el("chapterInput").addEventListener("input", () => {
-      saveDraftToLocal(el("chapterInput").value);
-      if (inputTimer) window.clearTimeout(inputTimer);
-      inputTimer = window.setTimeout(runAudit, 320);
-    });
+    const scheduleInputAudit = () => {
+      saveDraftToLocal();
+      if (inputTimer) globalThis.clearTimeout(inputTimer);
+      inputTimer = globalThis.setTimeout(runAudit, 320);
+    };
+    el("chapterInput").addEventListener("input", scheduleInputAudit);
+    el("charactersInput").addEventListener("input", scheduleInputAudit);
+    el("protagonistInput").addEventListener("input", scheduleInputAudit);
+    if (el("blurbInput")) {
+      el("blurbInput").addEventListener("input", scheduleInputAudit);
+    }
     el("copyPromptBtn").addEventListener("click", copyRewritePrompt);
     el("togglePromptBtn").addEventListener("click", () => {
       el("promptDrawer").classList.toggle("open");
     });
 
-    if (samples.auditPresets && samples.auditPresets.length > 0) {
-      applyAuditPreset(samples.auditPresets[0]);
+    const savedDraft = loadDraftFromLocal();
+    if (savedDraft) {
+      if (savedDraft.genre && state.genresConfig.genres[savedDraft.genre]) {
+        el("genreSelect").value = savedDraft.genre;
+      }
+      if (savedDraft.variant) el("variantSelect").value = savedDraft.variant;
+      if (savedDraft.characters !== undefined) el("charactersInput").value = savedDraft.characters;
+      if (savedDraft.protagonist !== undefined) el("protagonistInput").value = savedDraft.protagonist;
+      if (savedDraft.blurb !== undefined && el("blurbInput")) el("blurbInput").value = savedDraft.blurb;
+      if (savedDraft.goldenThree !== undefined && el("goldenThreeCheck")) {
+        el("goldenThreeCheck").checked = Boolean(savedDraft.goldenThree);
+      }
+      if (savedDraft.signingGuard !== undefined && el("signingGuardCheck")) {
+        el("signingGuardCheck").checked = Boolean(savedDraft.signingGuard);
+      }
+      if (savedDraft.aigcGuard !== undefined && el("aigcGuardCheck")) {
+        el("aigcGuardCheck").checked = Boolean(savedDraft.aigcGuard);
+      }
+      el("chapterInput").value = savedDraft.text;
+      renderGenreMeta();
+      runAudit();
+    } else if (samples.auditPresets && samples.auditPresets.length > 0) {
+      applyAuditPreset(samples.auditPresets[0], false);
     }
 
     // 初始化 Tab 2 台账打包与健康体检演示
@@ -1147,4 +1250,6 @@ async function init() {
   }
 }
 
-init();
+if (typeof document !== "undefined") {
+  init();
+}

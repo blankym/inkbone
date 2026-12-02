@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.2.0 — 2026-12
+
+### 更正：几把尺子退回报警器的位置
+- **删掉“的”字目标区间**：`03-targeted-rewriter.md`、`resources/bad_vs_good_cases.md`、`configs/messages.json`（中英文各一处）和 `src/core/auditor.mjs` 的审计提示里，原来写着“每百字保持 1.45～2.15 个‘的’”。这个区间是从检测器分数倒推出来的，和人类名家每百字 2.5～5 个“的”的常见水平对不上，而且《收尸问仙》第 1 章从 v2 到 v9 把“的”从 3.78 删到 1.93，朱雀分并没有变好。现在只保留一条：不要删“的”来压分；删“的”后冒出来的“这/那”和实词硬拼砖块才需要改。
+- **`aigc-check` 去掉“高频网文人名”打分项**：同一段文字只换人名，外部检测分就能跳 0.40 以上，说明它量的不是写得好不好，留着只会引导作者为躲检测器改名。
+- **`aigc-check` 报告去掉 `Est. Human%`**，分段标签从 `SUSPECTED_AI / HUMAN_LIKE` 改成 `ALARM / OK`。跨书留一验证显示，这些离线特征对一本新书的外部检测分基本没有预测力（去掉人名和重复样本后 AUC 约 0.48～0.60）。报告和 SKILL.md 都写明：它只是烟雾报警器，报警清零就停，不为压分改稿。
+- **签约评分不再当写作目标**：SKILL.md 写明 `signing-check` 数的是“死/杀/血”这类字眼出现了几次，报警清零即可，不要把分数写进节拍表。
+
+### 盲读计票分开真人票和模型票
+- `eval-pack` 生成的选票新增 `readerType` 字段：真人填 `human`，模型填 `model`。
+- `eval-score` 默认只统计真人票；模型票和未填类型的票在 `byReaderType` 里单列，不计入胜率和符号检验。没有真人票时会给出警告，胜率显示为空。需要时可加 `--include-model` / `--include-unspecified`。
+
+### 新增与改进（商业买量签约审稿尺与盲审语义去 AI 腔 · 专治直投“切入点普通/叙述平淡”秒拒）
+- **七猫/番茄商业买量首章与黄金三章五维签约评估引擎（`signing-check` + `--signing-guard` + `inkbone_signing_check`）**：
+  - 新增纯内存零依赖模块 `src/core/signing-guard.mjs` 与 `src/signing-guard.mjs`，围绕真实买量平台 45 秒初审标准做结构化报警（`0–100` 分，`S/A/B/C` 评级）：
+    1. `SIGNING_SLOW_COLD_OPEN`：拦截前 220 字无生死危机、无背叛恨点、独自干杂活或写景的慢热开局；
+    2. `SIGNING_MUNDANE_OPENING`：拦截首屏 500 字落入算房租水电、修家电、日常寒暄等伪冲突切口；
+    3. `SIGNING_PREMATURE_WALKTHROUGH`：拦截开篇前 1200 字由金手指/面板提前剧透“几分钟后谁来、怎么赢、拿多少赏金”的全知说明书泄底（悬念归零元凶）；
+    4. `SIGNING_FLAT_EMOTIONAL_PULSE`：拦截因过度去 AI 味导致的“喝茶嗑瓜子监控录像式白描”，要求保留生理痛感、狠劲与情绪负资产；
+    5. `SIGNING_HOOK_BAIT_SWITCH` & `SIGNING_WEAK_CLIFFHANGER`：核验简介核心奇观是否在前 1200 字兑现，以及章尾 260 字是否具备强断章钩（显式传入 `--blurb` / `blurbPath` 文件不存在时直接 fail-closed 报错，绝不静默跳过）。
+  - 收紧 `--golden-three`（`checkGoldenOpeningPacing`）：首屏即便出现引号对白，若前 380 字冲突危机词为 0（纯日常闲聊），同样触发 `GOLDEN_OPENING_SLOW_START` 告警。
+- **商业买量主编审读、盲审语义去 AI 腔提示词与滑窗规则升级**：
+  - 新增第 9 个阶段提示词 `prompts/08-signing-editor.md`（MCP Prompt `inkbone/signing-editor`），支持 6 类可经 `verify-review` 逐字引文核验的拒签诊断分类；
+  - 新增第 10 个阶段提示词 `prompts/09-human-ear-reviewer.md`（MCP Prompt `inkbone/human-ear-reviewer`），用人类母语耳感揪出正则看不见的 5 类“语义层 AI 叙事病”（`ai_as_you_know_dialogue` 知情人互背说明书、`ai_stage_gesture_pingpong` 舞台剧微动作乒乓墙、`ai_turn_based_npc` 回合制木桩反派、`ai_scene_teleport_seam` 断片跳场缝、`ai_redundant_modifier_padding` 无效前置修饰垫话），同样强制 `verify-review` 逐字引文核验；
+  - `aigc-guard` 280 字滑窗新增夸张副词堆叠（`melodrama_intensifier_stack`）与独立系统方括号刷屏（`system_bracket_spam`）识别；
+  - 扩充 `resources/genre_playbooks/scifi-wasteland.md`（新增「灾变末世 · 高武序列杀伐」七猫黄金三章秒签五条铁律）与 `prompts/02-paratactic-renderer.md`（明确“签约爽感绝对优先，严禁为刷外部 AI 绿标磨平人物痛感与生死冲突”）。
+- **在线试跑台、MCP 与 VS Code 扩展对齐 v2.2.0（87 项自动化测试）**：
+  - 在线试跑台（`docs/`）新增 `--signing-guard` 勾选开关与可选“简介 / 核心卖点”输入框联动，纯浏览器实时校验首章货不对板风险；
+  - `inkbone_audit` MCP 工具补齐 `blurbText` / `blurbPath` 参数，完整对齐 `11 Tools + 10 Prompts + 11 Resources`；
+  - VS Code / Cursor 扩展升级至 `2.2.0`，新增 `inkbone.signingGuard`、`inkbone.aigcGuard`、`inkbone.goldenThree` 显式配置开关与设置变更热刷新。
+
 ## 2.1.0 — 2026-11
 
 ### 新增与改进（完全向后兼容 v2.0 CLI、MCP 与台账格式）

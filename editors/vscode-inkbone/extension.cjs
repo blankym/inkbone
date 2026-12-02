@@ -28,6 +28,9 @@ function getSettings() {
     genre: cfg.get("genre", "") || undefined,
     variant: cfg.get("variant", "auto"),
     skipLengthGate: cfg.get("skipLengthGate", true),
+    goldenThree: cfg.get("goldenThree", false),
+    signingGuard: cfg.get("signingGuard", false),
+    aigcGuard: cfg.get("aigcGuard", false),
     defaultPlatform: cfg.get("defaultExportPlatform", "qidian"),
   };
 }
@@ -47,22 +50,45 @@ function activate(context) {
   context.subscriptions.push(collection, statusBar);
 
   let timer = null;
+  let refreshSeq = 0;
+
+  context.subscriptions.push(
+    new vscode.Disposable(() => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    })
+  );
 
   async function refreshDocument(doc) {
     if (!isTargetDocument(doc)) {
       statusBar.hide();
       return null;
     }
+    const seq = ++refreshSeq;
+    const targetUri = doc.uri.toString();
     const core = await loadCore();
+    // 异步恢复后二次校验文档未关闭且仍是最新代次，防止陈旧回调覆盖新状态
+    if (doc.isClosed || doc.uri.toString() !== targetUri) {
+      return null;
+    }
     const settings = getSettings();
     const result = core.buildEditorDiagnostics(doc.getText(), {
       filePath: doc.isUntitled ? null : doc.fileName,
       genre: settings.genre,
       variant: settings.variant,
       skipLengthGate: settings.skipLengthGate,
+      goldenThree: settings.goldenThree,
+      signingGuard: settings.signingGuard,
+      aigcGuard: settings.aigcGuard,
       platform: settings.defaultPlatform,
       lang: "zh",
     });
+
+    if (doc.isClosed || seq !== refreshSeq) {
+      return result;
+    }
 
     const vsDiags = result.diagnostics.map((item) => {
       const range = new vscode.Range(item.line, item.startCol, item.line, item.endCol);
@@ -107,6 +133,26 @@ function activate(context) {
     vscode.workspace.onDidChangeTextDocument((evt) => scheduleRefresh(evt.document)),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       refreshDocument(doc).catch(() => {});
+    }),
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      collection.delete(doc.uri);
+    }),
+    vscode.workspace.onDidChangeConfiguration((evt) => {
+      if (!evt.affectsConfiguration("inkbone")) return;
+      const settings = getSettings();
+      if (!settings.realtime) {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        collection.clear();
+        statusBar.hide();
+        return;
+      }
+      const activeDoc = vscode.window.activeTextEditor?.document;
+      if (activeDoc) {
+        refreshDocument(activeDoc).catch(() => {});
+      }
     }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor) scheduleRefresh(editor.document);

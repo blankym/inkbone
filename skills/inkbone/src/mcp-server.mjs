@@ -1,4 +1,4 @@
-// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(10) + Prompts(8) + Resources(11) 三件套
+// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(11) + Prompts(10) + Resources(11) 三件套
 // 自动兼容 NDJSON 与 Content-Length 两种帧协议
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +19,11 @@ import {
   checkFilesAigcRisk,
   formatAigcCheckMarkdown,
 } from "./aigc-guard.mjs";
+import {
+  evaluateMultiChapterSigning,
+  checkSigningFiles,
+  formatSigningMarkdown,
+} from "./signing-guard.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
 const rootDir = path.resolve(path.dirname(currentFile), "..");
@@ -26,7 +31,7 @@ const pkgPath = path.resolve(rootDir, "package.json");
 const SERVER_VERSION = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version || "2.0.0";
 const SUPPORTED_PROTOCOL_VERSION = "2024-11-05";
 
-// 8 个阶段提示词清单（暴露为 MCP Prompts，传入 genre 时自动挂载对应流派剧本卡）
+// 10 个阶段提示词清单（暴露为 MCP Prompts，传入 genre 时自动挂载对应流派剧本卡）
 const PROMPT_FILES = [
   {
     name: "inkbone/style-architect",
@@ -91,6 +96,20 @@ const PROMPT_FILES = [
       { name: "chapter", description: "Completed chapter number to settle", required: false },
     ],
   },
+  {
+    name: "inkbone/signing-editor",
+    description: "Stage 3c: Simulate a 45-second Qimao/Fanqie commercial signing editor screening Chapter 1 for survival stakes, hate-point, spoiler leaks, and visceral pulse.",
+    file: "prompts/08-signing-editor.md",
+    arguments: [
+      { name: "genre", description: "Optional genre pack id", required: false },
+    ],
+  },
+  {
+    name: "inkbone/human-ear-reviewer",
+    description: "Stage 3d: Blind human-editor semantic De-AI review catching As-You-Know exposition dialogue, stage-gesture ping-pong, turn-based NPCs, scene-jump seams, and modifier padding.",
+    file: "prompts/09-human-ear-reviewer.md",
+    arguments: [],
+  },
 ];
 
 export const MCP_PROMPTS = PROMPT_FILES.map(({ name, description, arguments: args }) => ({
@@ -143,7 +162,7 @@ export const MCP_RESOURCES = RESOURCE_ENTRIES.map(({ uri, name, description, mim
   mimeType,
 }));
 
-// 暴露给 MCP 客户端的 9 个结构化工具声明与参数 Schema
+// 暴露给 MCP 客户端的 11 个结构化工具声明与参数 Schema
 export const MCP_TOOLS = [
   {
     name: "inkbone_packet",
@@ -190,6 +209,9 @@ export const MCP_TOOLS = [
         },
         skipLength: { type: "boolean", description: "Skip chapter word-count gate" },
         goldenThree: { type: "boolean", description: "Enable Golden-Three opening retention pacing check" },
+        signingGuard: { type: "boolean", description: "Enable Qimao/Fanqie commercial signing readiness gates" },
+        blurbText: { type: "string", description: "Optional submission blurb text for bait-and-switch check" },
+        blurbPath: { type: "string", description: "Optional submission blurb file path for bait-and-switch check" },
         aigcGuard: { type: "boolean", description: "Enable offline 280-char sliding-window AIGC structural & lexical guard" },
         aigcThreshold: { type: "number", description: "Optional AIGC window risk threshold (default 0.5)" },
         strict: { type: "boolean", description: "Fail on warnings/info too" },
@@ -345,6 +367,26 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "inkbone_signing_check",
+    description:
+      "Evaluate Chapter 1 (or Golden-Three Ch1-3) against 5 commercial signing dimensions for Qimao/Fanqie buyout submissions: 220-char cold-open danger, 500-char survival/betrayal stakes vs mundane chores, anti-walkthrough spoiler lock, visceral emotional pulse, and blurb payoff.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "Inline Chapter 1 prose" },
+        paths: {
+          type: "array",
+          items: { type: "string" },
+          description: "Chapter 1-3 files or directory",
+        },
+        blurbText: { type: "string", description: "Optional book blurb/synopsis to check hook promise delivery" },
+        blurbPath: { type: "string", description: "Optional path to blurb markdown/text file" },
+        promiseTerms: { type: "array", items: { type: "string" } },
+        format: { type: "string", enum: ["json", "md"] },
+      },
+    },
+  },
 ];
 
 // 辅助读取台账对象（支持文件路径或内联对象）
@@ -415,6 +457,16 @@ function executeToolCall(name, rawArgs = {}) {
       typeof args.outlinePath === "string" && fs.existsSync(path.resolve(args.outlinePath))
         ? fs.readFileSync(path.resolve(args.outlinePath), "utf8")
         : "";
+    let blurbText = "";
+    if (typeof args.blurbText === "string") {
+      blurbText = args.blurbText;
+    } else if (typeof args.blurbPath === "string" && args.blurbPath.trim()) {
+      const absBlurbPath = path.resolve(args.blurbPath);
+      if (!fs.existsSync(absBlurbPath)) {
+        throw new Error(`Blurb file not found: ${absBlurbPath}`);
+      }
+      blurbText = fs.readFileSync(absBlurbPath, "utf8");
+    }
 
     const report = auditChapterText(text, {
       genre: args.genre || project?.genre || null,
@@ -429,6 +481,8 @@ function executeToolCall(name, rawArgs = {}) {
       outlineText,
       skipLengthGate: Boolean(args.skipLength),
       goldenThree: Boolean(args.goldenThree),
+      signingGuard: Boolean(args.signingGuard),
+      blurbText,
       aigcGuard: Boolean(args.aigcGuard),
       aigcThreshold: args.aigcThreshold,
       strict: Boolean(args.strict),
@@ -667,6 +721,32 @@ function executeToolCall(name, rawArgs = {}) {
       };
     }
     throw new Error("Provide either text or paths for inkbone_aigc_check.");
+  }
+
+  if (name === "inkbone_signing_check") {
+    let report = null;
+    if (typeof args.text === "string") {
+      report = evaluateMultiChapterSigning([{ name: "ch01.md", text: args.text }], {
+        blurbText: args.blurbText || "",
+        promiseTerms: args.promiseTerms,
+      });
+    } else if (Array.isArray(args.paths) && args.paths.length > 0) {
+      report = checkSigningFiles(args.paths, {
+        blurbText: args.blurbText,
+        blurbPath: args.blurbPath,
+        promiseTerms: args.promiseTerms,
+      });
+    } else {
+      throw new Error("Provide either text or paths for inkbone_signing_check.");
+    }
+    const outText =
+      args.format === "json"
+        ? JSON.stringify(report, null, 2)
+        : formatSigningMarkdown(report);
+    return {
+      content: [{ type: "text", text: outText }],
+      structuredContent: report,
+    };
   }
 
   throw new Error(`Unknown MCP tool: ${name}`);

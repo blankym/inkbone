@@ -1179,12 +1179,40 @@ test("blind pack hides version labels and scoring maps ballots back to versions"
   const pickB = key.pairs[0].X === "B" ? "X" : "Y";
   const ballots = [1, 2, 3].map((i) => ({
     reader: "r" + i,
+    readerType: "human",
     pairs: [{ pair: "pair-01", choice: pickB, skimX: [], skimY: [] }],
   }));
   const score = scoreBallots(key, ballots);
   assert.equal(score.tally.B, 3);
   assert.equal(score.tally.A, 0);
   assert.equal(score.winRate.B, 1);
+  assert.deepEqual(score.warnings, []);
+
+  // 模型票与未填类型的票默认不计入胜率，只在 byReaderType 单列
+  const pickA = pickB === "X" ? "Y" : "X";
+  const mixed = [
+    ...ballots,
+    ...[1, 2, 3, 4].map((i) => ({
+      reader: "m" + i,
+      readerType: "model",
+      pairs: [{ pair: "pair-01", choice: pickA, skimX: [], skimY: [] }],
+    })),
+    { reader: "u1", pairs: [{ pair: "pair-01", choice: pickA, skimX: [], skimY: [] }] },
+  ];
+  const humanOnly = scoreBallots(key, mixed);
+  assert.equal(humanOnly.tally.B, 3);
+  assert.equal(humanOnly.tally.A, 0);
+  assert.equal(humanOnly.countedBallots, 3);
+  assert.equal(humanOnly.byReaderType.model.A, 4);
+  assert.equal(humanOnly.byReaderType.unspecified.ballots, 1);
+  assert.equal(humanOnly.warnings.length, 1);
+  const withModel = scoreBallots(key, mixed, { includeModel: true });
+  assert.equal(withModel.tally.A, 4);
+  const modelOnly = scoreBallots(key, mixed.slice(3, 7));
+  assert.equal(modelOnly.winRate.A, null);
+  assert.ok(modelOnly.warnings.some((w) => w.startsWith("No human ballots")));
+  const ballotTemplate = JSON.parse(fs.readFileSync(path.join(out.packetDir, "ballot.json"), "utf8"));
+  assert.equal(ballotTemplate.readerType, "");
 });
 
 // 符号检验：9 胜 1 负的双侧 p 值约 0.0215

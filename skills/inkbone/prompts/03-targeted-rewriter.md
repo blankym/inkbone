@@ -27,8 +27,8 @@
 - `FORBIDDEN_AI_CLICHE` / `MECHANICAL_SYMMETRIC_SKELETON` / `RHETORICAL_AI_PATTERN` / `EM_DASH_OVERUSE`：拆掉网文预制词与高频“不是A，而是B / 是A，不是B”、音量反差腔、否定排比和章尾 600 字预告/总结腔，改写为场景独有的物理细节与动作停顿。
 - `PROSE_DENSITY_TIC`：逐处核对密度提示（动作清单、叙述短词引号强调、套式身体反应、`V了一下`微动作、论文推理链），**同时注意 `tic_overcompressed_prose` / `tic_low_connective_density` 反向守卫，严禁把文本脱水成无连接电报体**；确有叙事功能的作者特选表达，可按精准字面量登记到书目录 `.inkbone-whitelist` 或 `novel.json` 的 `whitelistLiterals`。
 - `DIALOGUE_PUNCTUATION_ERROR`：修正居中提示语误用冒号、句末句号漏在引号外，以及同段内反复出现`动作。“台词。”`（`dialogue_period_before_quote`）的生硬切句——改为冒号引出，或将台词独立成段。
-- `AIGC_WINDOW_RISK` / `CADENCE_TEMPLATE_MONOTONY` / `TELEGRAPHIC_MODIFIER_STUFFING`（开启 `--aigc-guard` 或运行 `aigc-check` 命中时）：只对命中的 280 字局部窗口做结构去同构与自然呼吸恢复，**严守以下三条“防越改越假”铁律**：
-  1. **严禁强抠“的”字并用“这/那”硬替**：中文自然叙事每百字保留 `1.45～2.15` 个“的”最顺耳；若把“的”删到 `<1.1/百字`，同时冒出大量`这/那/那名`（`>1.3/百字`）或五字以上无虚词硬拼砖块（如`泛黄塑料壳老电视`），反而会触发更强的机器生成特征。遇到此类窗口，应拆开硬拼长定语、删掉多余的“这/那”，补回顺畅的口语助词。
+- `AIGC_WINDOW_RISK` / `CADENCE_TEMPLATE_MONOTONY` / `TELEGRAPHIC_MODIFIER_STUFFING`（开启 `--aigc-guard` 或运行 `aigc-check` 命中时）：这只是烟雾报警器，不预测外部检测分：先用读者的眼光把命中窗口读一遍，确实别扭才改，报警清零即停，不为压分改写通顺段落。改的时候**严守以下三条“防越改越假”铁律**：
+  1. **不要删“的”来压分**：“的”的多少不设目标区间（人类名家每百字 2.5～5 个也很常见）。真正要改的是删“的”后冒出来的`这/那/那名`和五字以上无虚词硬拼砖块（如`泛黄塑料壳老电视`）：拆开硬拼长定语、删掉多余的“这/那”，补回顺畅的口语助词。
   2. **严禁把对话全改成居中夹心段（`S`）**：改稿时切勿顺手把相邻几段都改成`“……”他做某事，“……”`；若出现连续 `S` 段或长串 `A`（`动作：“……”`）墙，将其中一两段拆为纯叙述段（`N`）加不带提示语的首引号短台词（`Q`），拉开段落节奏。
   3. **面板/鉴定与转场套话直接转入当面互动**：若窗口内同时存在旁白播报单据数字（`rhet_panel_dossier_recitation`）、免提播报腔、旁观呛汤嘀咕或“补了一觉烧壶热水”日常蒙太奇，删去旁白复述，改为角色当场接话算账或直接硬切下一幕冲突。
 
@@ -39,6 +39,7 @@
 - `character_logic_suicide` / `tool_causality_mismatch`：若主角按常理“顺从就能活”却偏去冒险，补足“顺从也活不成”的先置铁证（出口被封、凶器已亮、下场摆在眼前），并交代这次动用能力能直接换来破局手段；开篇只用一次具体的使用或手感埋下能力，规则说明留到第一次动用时讲一次。
 - `reader_micro_bloat` / `reader_dialogue_awkward` / `reader_exposition_drag`：删光无意义的道具连锁反应、七步动作流水账、舞台指示过桥词；将念起来别扭、解释过多或阴阳怪气的台词砍成最冷硬自然的短句；压缩开篇与高潮处的静态算账。
 - `early_reveal` / `decision_logic`：把抢跑的结论挪到物证齐备之后，把“临时抱佛脚”的反人设动作修正为常态前置防备。
+- `ai_as_you_know_dialogue` / `ai_stage_gesture_pingpong` / `ai_turn_based_npc` / `ai_scene_teleport_seam` / `ai_redundant_modifier_padding`（来自 `09-human-ear-reviewer.md` 盲审去 AI 腔清单）：将知情人互背常识的假台词移出引号化入贴身利害叙事；打断连续“微动作+冒号+台词”的舞台乒乓，混入无提示语快切短句或间接转述；给木桩反派补足自私求生的物理受阻逻辑；抹平断片跳场缝隙；删净无信息增量的前置修饰语，允许核心实物名词自然复现，绝不为防重复硬凑近义词。
 
 ## 输出记录
 每处修改列一行：`行号 | 原句片段 -> 修改后句子 | 对应的问题码`。

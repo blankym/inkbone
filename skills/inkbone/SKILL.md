@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js >= 18 (zero third-party dependencies)
 metadata:
   author: blankym
-  version: "2.1.0"
+  version: "2.2.0"
   repository: https://github.com/blankym/inkbone
 ---
 
@@ -17,7 +17,7 @@ metadata:
 
 - **路径约定**：本文件所在的目录记作 `SKILL_DIR`。下文所有 `$SKILL_DIR/...` 路径都相对这个目录，不相对小说项目目录。
 - **优先调用顺序**：
-  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 10 个结构化工具（含 `inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、8 个 MCP Prompts（`inkbone/beat-planner` 等）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
+  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 11 个结构化工具（含 `inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、10 个 MCP Prompts（含 `inkbone/signing-editor` 买量主编审读与 `inkbone/human-ear-reviewer` 盲审去 AI 腔审校）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
   2. 若已全局安装（`npm install -g inkbone`），直接执行 `inkbone <command>`（跨 Windows / macOS / Linux 免配路径）；
   3. 否则通过节点运行本地随包 CLI：
      - macOS / Linux：`SKILL_DIR=/path/to/skills/inkbone`，执行 `node "$SKILL_DIR/bin/inkbone.mjs" <command>`
@@ -29,9 +29,11 @@ metadata:
 
 ## 文件索引
 
-- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 27 条命令，`--version` 查看版本）。
+- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 28 条命令，`--version` 查看版本）。
 - 常用新能力速查：
-  - 离线 280 字滑窗 AIGC 结构与虚词双侧护栏：`aigc-check <章节或目录> [--threshold 0.5] [--json]`，或在 `audit` / `doctor` / `rewrite-prompt` 加 `--aigc-guard`（零 token 定位连续夹心对话模板 `SSS`、“的”字过度脱水引发的“这/那”激增与五字实词砖块硬拼）
+  - **七猫/番茄商业买量签约审稿尺（防 1 号模板秒拒）**：`signing-check <第1章或目录> [--blurb <简介.md>] [--json]`，或在 `audit` / `rewrite-prompt` 加 `--signing-guard`，配合 `$SKILL_DIR/prompts/08-signing-editor.md` 模拟买量主编 45 秒初审（专抓前 220 字慢热无危机、前 500 字家长里短伪冲突、金手指开局全剧透泄底、监控白描缺痛感、以及简介卖点晚兑现；它数的是“死/杀/血”这类危机字眼出现了几次，报警清零即可，不要把分数写进节拍表当写作目标）
+  - 离线 280 字滑窗结构报警：`aigc-check <章节或目录> [--threshold 0.5] [--json]`，或在 `audit` / `doctor` / `rewrite-prompt` 加 `--aigc-guard`（零 token 定位连续夹心对话模板 `SSS`、大段无对白叙述、删“的”过猛引发的“这/那”激增与实词砖块硬拼）。**它只是烟雾报警器：跨书验证对外部 AI 检测分没有稳定预测力。命中处先用读者的眼光读一遍，确实别扭才改，报警清零就停，不为压分改稿，也不为躲检测改人名。**
+  - **audit、aigc-check、signing-check 都是报警器，不是目标**：报错清零就停。稿子好不好，看真人盲读（`eval-pack` / `eval-score`），不看这几把尺子的分数。
   - 安全拆书提取风格与 `customGates`：`style-profile <范文目录> [--out style.json]`
   - 长篇增量体检：`doctor ./chapters --chapters 40-45` 或 `doctor ./chapters --changed`（自动保留前章查跨章回声）
   - 黄金三章首屏留存门禁：`audit` / `doctor` 支持 `--golden-three`（检查首屏 380 字内是否有对白或强冲突信号，防止慢热铺垫）
@@ -51,6 +53,8 @@ metadata:
   - 局部修改：`$SKILL_DIR/prompts/03-targeted-rewriter.md`
   - 逻辑审读：`$SKILL_DIR/prompts/04-evidence-reviewer.md`
   - 读者模拟（零背景新读者和老读者两种视角）：`$SKILL_DIR/prompts/05-reader-simulator.md`
+  - 商业买量主编 45 秒拒签模拟（投七猫/番茄首章时可选参考）：`$SKILL_DIR/prompts/08-signing-editor.md`
+  - 盲审编辑去 AI 腔语义审校（抓知情人互背常识、微动作乒乓墙、木桩反派与无效修饰垫话）：`$SKILL_DIR/prompts/09-human-ear-reviewer.md`
   - 给已有书稿建台账：`$SKILL_DIR/prompts/06-ledger-importer.md`
   - 写后结算与台账增量合账：`$SKILL_DIR/prompts/07-chapter-settler.md`
 - 参考资料（用到时再读，不必一开始全读）：
@@ -158,5 +162,5 @@ metadata:
    node "$SKILL_DIR/bin/inkbone.mjs" eval-pack --a runs/old --b runs/new --label-a <旧版> --label-b <新版> --model-a <模型> --model-b <模型> --out runs/blind
    node "$SKILL_DIR/bin/inkbone.mjs" eval-score --key runs/blind/key.json <ballot.json>...
    ```
-   `packet/` 发给真人读者，`key.json` 自己留着。只有盲读赢了的改动才算改进；只让告警数或检测分下降的改动，要先怀疑是不是在凑指标。完整流程见 `$SKILL_DIR/benchmarks/eval-set/README.md`。
+   `packet/` 发给真人读者，`key.json` 自己留着。每张选票都要填 `readerType`：真人填 `human`，模型填 `model`。`eval-score` 默认只统计真人票，模型票和没填类型的票单独列出、不计入胜率（确实需要时加 `--include-model` / `--include-unspecified`）。只有盲读赢了的改动才算改进；只让告警数或检测分下降的改动，要先怀疑是不是在凑指标。完整流程见 `$SKILL_DIR/benchmarks/eval-set/README.md`。
 3. **按模型比较**：同一套 skill 在不同模型上效果不同。比较 skill 版本时固定模型，比较模型时固定 skill 版本，两边的模型名和版本都要记下来（`eval-pack` 的 `--model-a` / `--model-b`，`review-save` 的 `--model` / `--writer-model`，以及基准 manifest 的 `generation` 字段）。模型升级以后，重跑一遍评估集。

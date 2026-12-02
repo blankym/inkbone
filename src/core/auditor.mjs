@@ -40,6 +40,7 @@ import {
   checkGoldenOpeningPacing,
 } from "./rule-engine.mjs";
 import { scanChapterAigcWindows } from "./aigc-guard.mjs";
+import { evaluateSigningReadiness } from "./signing-guard.mjs";
 
 // 统计命中列表里指定 family 的总次数（用于跨规则家族联合密度升级）
 function countRuleFamily(hits, rules) {
@@ -830,8 +831,30 @@ export function auditChapterText(rawContent, options = {}) {
       windows: aigcReport.flaggedWindows,
       forceSeverity: "warning",
       remedy:
-        "280-char window exceeds AIGC structural risk threshold; rebalance N/A/Q/S paragraph cadence, keep 'de' in 1.45-2.15/100, and cut 'zhe/na' below 1.15/100.",
+        "280-char window tripped the offline structure alarm (smoke alarm, not a detector-score predictor); read it as a reader first, then vary N/A/Q/S paragraph cadence, cut surplus 'zhe/na' and break up modifier bricks. Do not strip 'de' to lower the score.",
     });
+  }
+
+  // 14. 商业买量首章五维签约门禁（--signing-guard 开启时检查冷启动危机、恨点密度、全知剧透泄底与痛感脉冲）
+  const signingGuardActive = Boolean(options.signingGuard || gates.signingGuard);
+  let signingReport = null;
+  if (signingGuardActive) {
+    signingReport = evaluateSigningReadiness(rawContent, {
+      blurbText: options.blurbText || "",
+      promiseTerms: options.promiseTerms || undefined,
+    });
+    m.signingScore = signingReport.score;
+    for (const iss of signingReport.issues) {
+      if (disabled.has(iss.code.toLowerCase())) continue;
+      violations.push({
+        code: iss.code,
+        line: iss.line,
+        detail: iss.detail,
+        forceSeverity: "warning",
+        remedy:
+          "Front-load life-or-death stakes and betrayal hate-points in the first 220-500 Han, never leak chapter walkthroughs via panels, and keep visceral emotional pulse.",
+      });
+    }
   }
 
   // 汇总需要局部动刀的精确行号手术单（供 Stage 4 qu-ai-wei 靶向手术刀消费）
@@ -1024,6 +1047,15 @@ export function auditChapterText(rawContent, options = {}) {
       )
     );
   }
+  if (signingGuardActive && signingReport) {
+    signingReport.issues.forEach((iss) =>
+      registerLineIssue(iss.line || 1, iss.code.toLowerCase(), iss.detail, {
+        layer: "universal",
+        level: "advisory",
+        review: "semantic",
+      })
+    );
+  }
 
   const surgeryTargets = Array.from(surgeryLineMap.entries())
     .sort((a, b) => a[0] - b[0])
@@ -1067,6 +1099,7 @@ export function auditChapterText(rawContent, options = {}) {
     boundaryReport,
     outlineCopyReport,
     aigcReport,
+    signingReport,
     violationCount: violations.length,
     violations,
     surgeryTargets,

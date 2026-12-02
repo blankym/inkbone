@@ -9,19 +9,19 @@
 [![Node.js ≥ 18](https://img.shields.io/badge/Node.js-%E2%89%A518-brightgreen.svg)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[English](README.en.md) · **[在线试跑台 / 整书体检](https://blankym.github.io/inkbone/)** · **[npm 包](https://www.npmjs.com/package/inkbone)** · **[社区讨论](https://github.com/blankym/inkbone/discussions)** · 9 个题材包 · 离线 280 字滑窗 AIGC 卫士 · 简繁自动识别 · 内投 `.docx` 导出 · MCP 三件套 · VS Code 实时扩展 · 80 项测试
+[English](README.en.md) · **[在线试跑台 / 整书体检](https://blankym.github.io/inkbone/)** · **[npm 包](https://www.npmjs.com/package/inkbone)** · **[社区讨论](https://github.com/blankym/inkbone/discussions)** · 9 个题材包 · 七猫/番茄买量签约审稿尺 · 离线 280 字滑窗 AIGC 卫士 · 简繁自动识别 · 内投 `.docx` 导出 · MCP 三件套 · VS Code 实时扩展 · 87 项测试
 
 ---
 
 ## 10 秒选你的入口
 
-不管你是只在网页里用 DeepSeek / Claude 写连载的作者，还是在 Claude Code / Cursor 里全流程跑 Agent 的重度用户，v2.1 都有一条零废话的上手路径：
+不管你是只在网页里用 DeepSeek / Claude 写连载的作者，还是在 Claude Code / Cursor 里全流程跑 Agent 的重度用户，v2.2 都有一条零废话的上手路径：
 
 | 你平常用什么写小说？ | 直接怎么开始 | 你能立刻拿到什么 |
 | :--- | :--- | :--- |
-| **网页端 DeepSeek / Claude / Gemini / 豆包**<br/>（不想装任何环境） | 打开 **[在线试跑台 & 整书体检](https://blankym.github.io/inkbone/)** | 拖入单章或整个 `chapters/` 文件夹（**纯浏览器本地运行，正文绝不上传**）→ 词级高亮**双击原地改稿** + 跨章回声榜 + **一键复制精准改稿 Prompt** + 起点/番茄/七猫/晋江纯净 `.txt` / **内投 Word `.docx`** / **分章 `.zip`** 一键导出 |
-| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 8 阶段完整写作工作流 + 离线 280 字滑窗 AIGC 结构卫士 + 活账本防剧透 + 本地自动质检 + 9 份题材剧本卡 |
-| **Claude Desktop / Cursor / Windsurf（MCP）** | 配一段 `npx -y inkbone mcp` | 一个配置拿齐 **10 Tools + 8 Prompts + 11 Resources**，连 Skill 都免装 |
+| **网页端 DeepSeek / Claude / Gemini / 豆包**<br/>（不想装任何环境） | 打开 **[在线试跑台 & 整书体检](https://blankym.github.io/inkbone/)** | 拖入单章或整个 `chapters/` 文件夹（**纯浏览器本地运行，正文绝不上传**）→ 词级高亮**双击原地改稿** + 买量首章签约尺 & 简介联动 + 跨章回声榜 + **一键复制精准改稿 Prompt** + 起点/番茄/七猫/晋江纯净 `.txt` / **内投 Word `.docx`** / **分章 `.zip`** 一键导出 |
+| **Claude Code / Codex / Antigravity / OpenCode** | `npx skills add blankym/inkbone` | 10 个阶段提示词完整工作流 + 买量首章签约尺 + 离线 280 字滑窗 AIGC 报警器 + 活账本防剧透 + 9 份题材剧本卡 |
+| **Claude Desktop / Cursor / Windsurf（MCP）** | 配一段 `npx -y inkbone mcp` | 一个配置拿齐 **11 Tools + 10 Prompts + 11 Resources**，连 Skill 都免装 |
 | **VS Code / Cursor 实时写手 & 终端 CLI** | `npx inkbone audit ch01.md` 或启用 [VS Code 扩展](editors/vscode-inkbone/) | 零克隆整书体检 / 安全拆书定风格 / 边写边划波浪线 + **悬停查看角色台账状态** + **状态栏字数差额** |
 
 ---
@@ -41,7 +41,7 @@
 
 ![InkBone 在线试跑台：原文词级高亮、段落节奏心电图与一键精准改稿 Prompt](docs/assets/playground-audit.png)
 
-> **Tab 1 单章体检**支持本地 `.md`/`.txt` 拖入、简繁自动识别（含港台網文繁體規則）、原文词级 `<mark>` 高亮、**双击任意行原地改稿（实时重算高亮并自动保存到 `localStorage`）**、黄金三章首屏留存门禁开关、**离线 280 字滑窗 AIGC 结构卫士开关（`--aigc-guard`）**、段落节奏心电图，以及**一键复制精准改稿 Prompt**。
+> **Tab 1 单章体检**支持本地 `.md`/`.txt` 拖入、简繁自动识别（含港台網文繁體規則）、原文词级 `<mark>` 高亮、**双击任意行原地改稿（实时重算高亮并自动保存到 `localStorage`）**、黄金三章首屏留存门禁开关、**七猫/番茄商业买量签约审稿尺（`--signing-guard` + 简介卖点兑现联动）**、**离线 280 字滑窗 AIGC 报警器开关（`--aigc-guard`）**、段落节奏心电图，以及**一键复制精准改稿 Prompt**。
 
 ![InkBone Browser Doctor：整书多章排序体检、跨章回声率、Top 10 套话榜与自动角色台账](docs/assets/playground-book-doctor.png)
 
@@ -49,13 +49,13 @@
 
 ### 与纯 Prompt 去 AI 味工具的核心差异
 
-| 维度 | 常见纯 Prompt 写作提示词 | InkBone v2.1 |
+| 维度 | 常见纯 Prompt 写作提示词 | InkBone v2.2 |
 | :--- | :--- | :--- |
 | **去 AI 味与语域检查** | 靠大模型自我约束，几千字后必然漂移 | **确定性代码引擎**逐行扫描，支持简繁自动识别、9 个题材包与项目级自定义规则 |
 | **长篇防吃书与防剧透** | 把大纲全塞进上下文，越长越容易提前漏底 | **活账本闭环（`packet` + `settle` + `check-ledger`）**：未到 `revealChapter` 自动 `[REDACTED]`，已退场/阵亡角色再出场直接预警 |
 | **AI 审读可靠性** | 容易编造原文里没有的句子，越权乱改文风 | **`verify-review` 硬核验**：原文找不到逐字引文直接拒收，劝你“多加五感形容词”直接拦截 |
 | **使用门槛与隐私** | 往往绑死单一客户端或需要把整本书上传云端 | **纯浏览器静态站（零上传）** + `npx` 零克隆 + 零依赖 MCP 三件套 + VS Code 实时波浪线 |
-| **评估标准** | 容易滑向“为了过 AIGC 检测器乱换同义词” | **绝不拿检测分反复改稿**，以内置盲读包（`eval-pack` / `eval-score`）的真人读感为唯一标准 |
+| **评估标准** | 容易滑向“为了过 AIGC 检测器乱换同义词” | **报警器清零即停，绝不拿检测分反复改稿**，以盲读包（`eval-pack` / `eval-score`，默认仅计真人票）读感为准 |
 
 ---
 
@@ -146,7 +146,7 @@ npx inkbone doctor ch01.md --genre classical-xianxia --ledger ledger.json --skip
 
 ### 路径二：一行安装成 Agent Skill（Claude Code / Codex / Cursor / Antigravity）
 
-`skills/inkbone/` 遵循 `agentskills` 开放规范，自包含 `SKILL.md`、CLI、配置、8 个阶段提示词与实战写作方法库：
+`skills/inkbone/` 遵循 `agentskills` 开放规范，自包含 `SKILL.md`、CLI、配置、10 个阶段提示词与实战写作方法库：
 
 ```bash
 npx skills add blankym/inkbone
@@ -169,8 +169,8 @@ cp -R inkbone/skills/inkbone <你的 skills 目录>/inkbone
 ### 路径三：接入零依赖 MCP 三件套、Hooks 与 VS Code 实时扩展
 
 InkBone 内置**零第三方依赖**的完整 `stdio MCP Server`。挂载后无需重复安装 Skill，即可一次性获得：
-- **10 个结构化 Tools**：`inkbone_audit`、`inkbone_doctor`、`inkbone_aigc_check`、`inkbone_packet`、`inkbone_settle`、`inkbone_check_ledger`、`inkbone_verify_review`、`inkbone_normalize`、`inkbone_style_profile`、`inkbone_export`；
-- **8 个阶段 Prompts**：`inkbone/style-architect` 至 `inkbone/chapter-settler`，传入 `genre` 自动拼附对应题材剧本卡；
+- **11 个结构化 Tools**：`inkbone_audit`、`inkbone_doctor`、`inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_packet`、`inkbone_settle`、`inkbone_check_ledger`、`inkbone_verify_review`、`inkbone_normalize`、`inkbone_style_profile`、`inkbone_export`；
+- **10 个阶段 Prompts**：`inkbone/style-architect` 至 `inkbone/signing-editor`、`inkbone/human-ear-reviewer`，传入 `genre` 自动拼附对应题材剧本卡；
 - **11 份只读写作知识 Resources**：`inkbone://playbooks/<genre>`（9 份流派卡）、微技法手册与 10 组正反例。
 
 在 Claude Desktop / Cursor / Windsurf 的 MCP 配置中加入（完整样例见 [examples/mcp-config.json](examples/mcp-config.json)）：
@@ -242,15 +242,17 @@ node bin/inkbone.mjs --help
 
 ## 工作流与核心引擎设计
 
-完整写作流程放在 `prompts/`（00–07），CLI / MCP 在各环节之间做确定性检查与合账：
+完整写作流程放在 `prompts/`（00–09），CLI / MCP 在各环节之间做确定性检查与合账：
 
 1. **定语体（`00-style-architect.md`）**：根据大纲或 `style-profile` 画像定下题材包、人物三层声口矩阵与禁用词，写入 `novel.json`。
 2. **排节拍（`01-beat-planner.md`）**：用 `packet` 取本章防剧透上下文与到期伏笔提醒，列出信息分配表和分幕节拍，**先停下给作者确认再写正文**；可用 `check-outline` 查是否遗留 `[待补充]`。
 3. **写正文（`02-paratactic-renderer.md`）**：承接上章末尾状态直接推进，禁止复述上章收尾或抄细纲原句。
-4. **本地检查（`audit` / `doctor`）**：查出 `error` 级硬伤和 `warning` 级文风/逻辑隐患（默认中文报告，支持 `--lang en`、`--variant auto|zh-hans|zh-hant`）。
-5. **举证审读与引文核验（`04`、`05` + `verify-review` / `review-save`）**：
+4. **本地检查（`audit` / `doctor` / `signing-check` / `aigc-check`）**：查出 `error` 级硬伤和 `warning` 级文风/逻辑/买量开篇隐患（默认中文报告，支持 `--lang en`、`--variant auto|zh-hans|zh-hant`）。
+5. **举证审读与引文核验（`04`、`05`、`08`、`09` + `verify-review` / `review-save`）**：
    - `04-evidence-reviewer.md` 查因果、时间线、物理常识与主角动机；
    - `05-reader-simulator.md` 分两次代入“零背景初读者”与“类型老读者”挑卡壳点；
+   - `08-signing-editor.md`（投七猫/番茄首章可选）模拟商业买量主编 45 秒初审；
+   - `09-human-ear-reviewer.md` 用母语耳感揪出知情人互背常识、微动作乒乓墙、木桩反派等 5 类语义层 AI 叙事病；
    - `verify-review` 强制核验：**引文不在正文里找得到的直接拒收，出现“多加五感/形容词/提升画面感”这类越权改文风评语的直接拒收**。
 6. **局部手术（`03-targeted-rewriter.md`）**：只改标出来的行号和核验通过的问题，改完重查。
 7. **写后结算与台账体检（`07-chapter-settler.md` + `settle` / `check-ledger`）**：将本章摘要、角色 8 字段快照增量与伏笔状态跃迁无损合入 `ledger.json`，排查逾期伏笔后再开下一章。
@@ -263,11 +265,12 @@ node bin/inkbone.mjs --help
 | 台账、短线道具与世界观铁律 | 必达事实锚点遗漏、未解锁真相提前剧透、废弃旧词残留、复述上章结尾；**已阵亡/退场角色在非回忆段落再次行动说话预警（`DECEASED_CHARACTER_APPEARANCE`）**；**短线战术道具到期未回收预警（`UNRESOLVED_TACTICAL_PROP`）**；**可执行世界观铁律门禁（`WORLD_RULE_VIOLATION`）**；**跨章可量化资源加减与期初/期末余额守恒（`RESOURCE_LEDGER_MISMATCH`）** | `error` / `warning` |
 | 格式、字数与历法自洽 | 残留 `**星号**`、文内括号账本注记（如 `(余13滴)`/`（尚余八滴）`）、字数宣称与相邻引号实际字数不符；**同章内农历月日跨度与“半个月”宣称自相矛盾（`CALENDAR_SPAN_CONTRADICTION`）** | `error` / `warning` |
 | 黄金三章开篇留存 | 开启 `--golden-three` 时，检查首屏（前 380 汉字）是否存在零对白且缺乏即时冲突动作信号的慢热铺垫（`GOLDEN_OPENING_SLOW_START`） | `warning` |
+| 商业买量首章签约尺 | `signing-check` 或 `--signing-guard` 检查前 220 字危机冷启动、首屏 500 字恨点负资产、前 1200 字面板全剧透泄底、生理痛感脉冲及简介卖点兑现（报警清零即停，不作分数指标） | `warning` |
 | 模型退化 | 邻行/长句复读、章末无标点截断、乱码、AI 拒答/自指词、工程结构词泄漏（Tier 1 阻断 / Tier 2 提示） | `error` / `warning` |
 | 主语连续性 | 省略主语后动作落在前句别的角色头上；连续 3 段用同一种方式起头 | `warning` |
 | 题材语域与简繁 | 古风里的现代热词、超过八刻的伪时辰、都市文里的半文言、科幻里的武侠腔；**繁體中文与港台網文跨語境詞/直角引號衛生自动适配** | `warning`（高频升级 `error`） |
 | 套话与密度 | 预制套话、对称骨架（`不是A而是B` 等）、否定排比、面板说明书播报腔、比喻/微动作/感叹号/省略号密度过高、电报体反向守卫 | `warning`（高频升级 `error`） |
-| 离线滑窗 AIGC 结构卫士 | `aigc-check` 或 `--aigc-guard` 扫描 280 字滑窗段落句式熵（`N/A/Q/S`）、连续夹心对话连击、双侧 U 型`的`字走廊、`这/那`指示词激增与五字实词砖块硬拼 | `warning` / `info` |
+| 离线滑窗 AIGC 结构卫士 | `aigc-check` 或 `--aigc-guard` 扫描 280 字滑窗段落句式熵（`N/A/Q/S`）、连续夹心对话连击、删“的”过猛引发的`这/那`指示词激增与五字实词砖块硬拼（只是报警器，不预测外部检测分） | `warning` / `info` |
 | 统计指纹 | MATTR-50 词汇熵、句长变异系数、段落句式熵、长定语与 `的` 字链密度等 20+ 项指标（对照人类样本区间） | `info`（仅诊断） |
 
 只有客观错误（`error`）和高频泛滥的阻断项会让退出码非零，普通文风提示（`warning`）默认只打印行号供人判断；如需全量卡死可加 `--strict`。
@@ -294,7 +297,7 @@ InkBone 不只做字面质检，还内置了一套由经典作品拆解与一线
 
 ---
 
-## 内置题材包与 27 条命令速查
+## 内置题材包与 28 条命令速查
 
 <details>
 <summary>点击展开 9 个内置题材包（运行 <code>npx inkbone genres</code> 查看详情）</summary>
@@ -318,10 +321,11 @@ InkBone 不只做字面质检，还内置了一套由经典作品拆解与一线
 | | `packet` | 装配下一章写作上下文，自动遮蔽未揭露 `fullTruth`、过滤已收伏笔并按角色裁剪快照 |
 | | `check-ledger` / `settle` | 校验台账健康度、短线道具与资源流水守恒 / 将单章或 `--batch` 批量写后结算 JSON 无损合入 `ledger.json` |
 | 排版与质检 | `normalize` / `check-outline` | 零 token 清理星号与破折号 / 检查 Stage 1 细纲遗漏项与 `[待补充]` |
-| | `audit` / `doctor` | 单章审计（支持简繁、防诈尸、世界观铁律、`--golden-three`、`--aigc-guard`）/ 整书或增量体检（`--chapters` / `--changed`） |
+| | `audit` / `doctor` | 单章审计（支持简繁、防诈尸、世界观铁律、`--golden-three`、`--signing-guard`、`--aigc-guard`）/ 整书或增量体检（`--chapters` / `--changed`） |
+| | `signing-check` | 七猫/番茄商业买量首章与黄金三章五维签约评估（危机冷启动、恨点负资产、防全知剧透、痛感脉冲与简介卖点核验） |
 | | `aigc-check` / `rewrite-prompt` | 零 token 扫描 280 字滑窗 AIGC 结构与虚词失衡 / 审计单章并直接输出精准局部改稿 Prompt |
 | 拆书与发稿 | `style-profile` / `export` | 零原文泄露安全拆书生成 `customGates` / 按起点、番茄、七猫、晋江规范导出 `.txt`、**内投 Word `.docx`** 与 **分章 `.zip`** |
-| 协议集成 | `mcp` | 启动零第三方依赖 stdio MCP Server（10 Tools + 8 Prompts + 11 Resources） |
+| 协议集成 | `mcp` | 启动零第三方依赖 stdio MCP Server（11 Tools + 10 Prompts + 11 Resources） |
 
 <details>
 <summary>点击展开审读归档、盲读评测与规则校准命令（共 11 条研究/进阶命令）</summary>
@@ -332,7 +336,7 @@ InkBone 不只做字面质检，还内置了一套由经典作品拆解与一线
 | | `review-save` | 校验后按正文 SHA-256 哈希与模型名归档审读记录 |
 | | `review-stats` | 对比多次审读的跳读点与问题条数变化趋势 |
 | | `eval-pack` | 将 A/B 两版稿件洗成匿名 X/Y 盲读包（附独立 `key.json`） |
-| | `eval-score` | 汇总真人读者选票，计算胜率、符号检验 `p` 值与跳读分布 |
+| | `eval-score` | 汇总真人读者选票（默认仅计 `human` 票），计算胜率、符号检验 `p` 值与跳读分布 |
 | 校准与记录 | `profile` | 输出单章 20+ 项语言学指纹指标 |
 | | `calibrate` | 基于人类样本生成纯统计参考区间（p10 / 中位数 / p90） |
 | | `rule-stats` | 统计每条规则在人类文本与 AI 稿中的命中率对比 |
@@ -342,28 +346,28 @@ InkBone 不只做字面质检，还内置了一套由经典作品拆解与一线
 
 </details>
 
-日常高频参数运行 `npx inkbone --help`，全部 27 条命令运行 `npx inkbone --help-all`。
+日常高频参数运行 `npx inkbone --help`，全部 28 条命令运行 `npx inkbone --help-all`。
 
 ---
 
 ## 目录与本地开发
 
 ```text
-bin/  src/         CLI 入口、零依赖核心引擎（含安全拆书/DOCX+ZIP导出/Browser Doctor）与 MCP 三件套
+bin/  src/         CLI 入口、零依赖核心引擎（含买量签约尺/AIGC滑窗/安全拆书/DOCX+ZIP导出/Browser Doctor）与 MCP 三件套
 configs/           通用规则、9 个题材包、繁体中文规则层、4 平台导出预设、门禁与双语文案
-docs/              纯前端静态试跑台（支持双击原地改稿）与整书多章体检台（支持一键导出 .docx / .zip）
+docs/              纯前端静态试跑台（支持双击原地改稿与买量简介联动）与整书多章体检台（支持一键导出 .docx / .zip）
 editors/           零依赖 VS Code / Cursor 实时波浪线扩展（含角色台账 Hover 卡片与平台字数状态栏）
 examples/          MCP 客户端配置与 Claude Code PostToolUse Hook 模板
-prompts/           8 个分阶段写作、审读与写后结算提示词（00–07）
+prompts/           10 个分阶段写作、审读、买量初审、耳感去 AI 腔与写后结算提示词（00–09）
 resources/         正反例对照、微技法、9 份题材剧本卡、盲读说明
 benchmarks/        4 组原创评估种子、公开对照样本与可复现对比报告（不含私有正文）
 evals/             跨运行时 Skill 触发评测集
 skills/inkbone/    自包含 Skill 发布目录（由脚本生成，勿直接修改）
-tests/             80 项单元测试
+tests/             87 项单元测试
 ```
 
 ```bash
-npm test               # 运行 80 项测试（含代码零汉字字面量、280 字滑窗 AIGC 卫士、MCP 三件套、繁简、DOCX/ZIP导出、VS Code 核、docs 与 skill 同步）
+npm test               # 运行 87 项测试（含代码零汉字字面量、买量签约尺、280 字滑窗 AIGC 卫士、MCP 三件套、繁简、DOCX/ZIP导出、VS Code 核、docs 与 skill 同步）
 npm run build:skill    # 修改源码/配置/提示词后重新生成 skills/inkbone
 npm run check:skill    # 检查 skills/inkbone 同步状态（CI 强制检查）
 npm run build:docs     # 修改 src/core 或 configs 后同步静态试跑台 docs/vendor

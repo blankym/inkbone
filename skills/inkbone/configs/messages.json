@@ -27,7 +27,8 @@
         "cadenceEntropy": "段落句式熵",
         "sandwichParaRatio": "夹心对话段占比",
         "demonsPer100Han": "每百字指示词（这/那）",
-        "maxWindowAigcRisk": "滑窗最高 AIGC 风险"
+        "maxWindowAigcRisk": "滑窗最高 AIGC 风险",
+        "signingScore": "商业签约评估分"
       },
       "violationLabels": {
         "FORMATTING_OR_LEDGER_ARTIFACTS": "Markdown 星号 / 括号算账注记残留",
@@ -76,7 +77,13 @@
         "FLOATING_OPENING_DIALOGUE": "开场台词缺少说话人锚定",
         "AIGC_WINDOW_RISK": "280 字滑窗 AIGC 结构/虚词风险超标",
         "CADENCE_TEMPLATE_MONOTONY": "段落对话句式同构连击（连续夹心段 S 或动作冒号墙 A）",
-        "TELEGRAPHIC_MODIFIER_STUFFING": "过度去虚词反弹（极低“的”伴随“这/那”激增与实词砖块硬拼）"
+        "TELEGRAPHIC_MODIFIER_STUFFING": "过度去虚词反弹（极低“的”伴随“这/那”激增与实词砖块硬拼）",
+        "SIGNING_SLOW_COLD_OPEN": "买量冷启动过慢（前 220 字缺乏生死危机或强恨点信号）",
+        "SIGNING_MUNDANE_OPENING": "首屏切入点琐碎平淡（前 500 字落入房租杂务/日常寒暄，买量冲突不足）",
+        "SIGNING_PREMATURE_WALKTHROUGH": "开局全知攻略式泄底（前 1200 字由面板/提示提前剧透整章流程与赏金，悬念归零）",
+        "SIGNING_FLAT_EMOTIONAL_PULSE": "监控白描过度克制（缺乏生理痛感、狠劲与情绪负资产，代入感弱）",
+        "SIGNING_HOOK_BAIT_SWITCH": "首章货不对板（简介核心奇观/卖点未在前 1200 字兑现）",
+        "SIGNING_WEAK_CLIFFHANGER": "章尾收束过平（最后 260 字缺乏生死逼近、反转或硬倒计时钩子）"
       },
       "remedies": {
         "FORMATTING_OR_LEDGER_ARTIFACTS": "清理正文中残留的 Markdown 星号与文内括号台账注记（可用 inkbone normalize --strip-bold）。",
@@ -123,9 +130,15 @@
         "UNNATURAL_PARAGRAPH_DENSITY": "将连续相关动作归并成 2～3 句自然段，单句成段留给关键重拍。",
         "SINGLE_SENTENCE_PARAGRAPH_STREAK": "合并连续多行机械“一句一段”的流水排版。",
         "FLOATING_OPENING_DIALOGUE": "给场景开场的第一句台词补上说话人动作或位置锚点。",
-        "AIGC_WINDOW_RISK": "该 280 字窗口触发 AIGC 结构或虚词失衡：请混排 N（纯叙述）/ A（动作冒号）/ Q（首引号）/ S（夹心）四类段落，将“的”维持在 1.45～2.15/百字自然带，压低“这/那”指示词（<=1.15/百字）并拆开 >=5 字实词硬拼砖块。",
+        "AIGC_WINDOW_RISK": "该 280 字窗口触发离线结构报警（只是报警器，不预测外部检测分）：先用读者的眼光读一遍，确实别扭再改——混排 N（纯叙述）/ A（动作冒号）/ Q（首引号）/ S（夹心）四类段落，不要为压分删“的”，压低“这/那”指示词（<=1.15/百字）并拆开 >=5 字实词硬拼砖块。",
         "CADENCE_TEMPLATE_MONOTONY": "打破连续 4 段及以上居中夹心对话（“……”动作，“……”）或连续 8 段动作冒号段，穿插纯叙述段与不带提示语的首引号快切台词。",
-        "TELEGRAPHIC_MODIFIER_STUFFING": "切勿为压低“的”字率强删虚词并改用“这/那”指代或硬拼五字以上实词定语砖块；恢复自然口语虚词与助词呼吸。"
+        "TELEGRAPHIC_MODIFIER_STUFFING": "切勿为压低“的”字率强删虚词并改用“这/那”指代或硬拼五字以上实词定语砖块；恢复自然口语虚词与助词呼吸。",
+        "SIGNING_SLOW_COLD_OPEN": "砍掉前 220 字的静态环境或日常杂务铺垫，第一段直接切入重伤绝境、背叛剥夺或致命倒计时。",
+        "SIGNING_MUNDANE_OPENING": "移除前 500 字里算水电费、修普通家电、寒暄扯皮等琐碎切口，直接亮出买量级生死压迫与核心恨点。",
+        "SIGNING_PREMATURE_WALKTHROUGH": "金手指/面板只给“致命危险倒计时 + 破局苛刻条件”，严禁在开篇直接把几分钟后谁来、怎么赢、赚多少钱全剧透完。",
+        "SIGNING_FLAT_EMOTIONAL_PULSE": "签约爽感绝对优先：补足主角的生理剧痛、求生狠劲与仇恨负资产，删去嗑瓜子喝凉水式冷漠旁观白描。",
+        "SIGNING_HOOK_BAIT_SWITCH": "把书名与简介承诺的最炸高概念奇观直接提前到第 1 章前 500～1000 字引爆，严禁拖到章末。",
+        "SIGNING_WEAK_CLIFFHANGER": "删除章尾平淡收工过渡，让最后一幕停在强敌破门、倒计时归零或新序列异变爆发的瞬间。"
       },
       "hintMessages": {
         "SUBJECT_CONTINUITY_DISABLED": "提示：当前未提供角色名单（ledger.characterNames 为空），主语歧义检测（SUBJECT_AMBIGUITY）未启用。可运行 inkbone import-ledger <目录> --auto-characters --out ledger.json 自动挖掘角色候选，或在 ledger.json 中填写 characterNames。",
@@ -236,17 +249,30 @@
         "cadenceEntropy": "Cadence Entropy",
         "sandwichParaRatio": "Sandwich Quote Ratio",
         "demonsPer100Han": "Demons (zhe/na) / 100",
-        "maxWindowAigcRisk": "Max Window AIGC Risk"
+        "maxWindowAigcRisk": "Max Window AIGC Risk",
+        "signingScore": "Signing Readiness Score"
       },
       "violationLabels": {
         "AIGC_WINDOW_RISK": "280-char Window AIGC Structural/Lexical Risk",
         "CADENCE_TEMPLATE_MONOTONY": "Paragraph Cadence Template Monotony (S/A Streak)",
-        "TELEGRAPHIC_MODIFIER_STUFFING": "Telegraphic De-Starvation & Modifier Brick Rebound"
+        "TELEGRAPHIC_MODIFIER_STUFFING": "Telegraphic De-Starvation & Modifier Brick Rebound",
+        "SIGNING_SLOW_COLD_OPEN": "Slow Cold-Open (No Crisis/Betrayal in First 220 Han)",
+        "SIGNING_MUNDANE_OPENING": "Mundane Slice-of-Life Opening (Low First-Screen Stakes)",
+        "SIGNING_PREMATURE_WALKTHROUGH": "Premature Panel Walkthrough Spoiler Leak",
+        "SIGNING_FLAT_EMOTIONAL_PULSE": "Detached CCTV Narration (Weak Visceral/Emotional Pulse)",
+        "SIGNING_HOOK_BAIT_SWITCH": "Delayed Blurb Hook Payoff (Bait-and-Switch Opening)",
+        "SIGNING_WEAK_CLIFFHANGER": "Flat Chapter Ending (Weak Cliffhanger Tension)"
       },
       "remedies": {
-        "AIGC_WINDOW_RISK": "Rebalance N/A/Q/S paragraph cadence in the flagged 280-char window, keep 'de' inside 1.45-2.15/100, reduce 'zhe/na' demonstratives below 1.15/100, and split >=5-char compound modifier bricks.",
+        "AIGC_WINDOW_RISK": "Rebalance N/A/Q/S paragraph cadence in the flagged 280-char window, do not strip 'de' to lower the score, reduce 'zhe/na' demonstratives below 1.15/100, and split >=5-char compound modifier bricks.",
         "CADENCE_TEMPLATE_MONOTONY": "Break 4+ consecutive mid-attribution sandwich quotes (S) or 8+ action-colon (A) paragraphs by interleaving pure narration (N) and bare-quote (Q) turns.",
-        "TELEGRAPHIC_MODIFIER_STUFFING": "Avoid over-stripping 'de' (<0.9/100) while spiking 'zhe/na' demonstratives and >=5-char noun bricks; restore natural spoken particles."
+        "TELEGRAPHIC_MODIFIER_STUFFING": "Avoid over-stripping 'de' (<0.9/100) while spiking 'zhe/na' demonstratives and >=5-char noun bricks; restore natural spoken particles.",
+        "SIGNING_SLOW_COLD_OPEN": "Open immediately inside lethal danger, betrayal, or a hard survival countdown within the first 220 Han.",
+        "SIGNING_MUNDANE_OPENING": "Replace petty chores/small-talk in the first 500 Han with high-stakes survival pressure and sharp emotional conflict.",
+        "SIGNING_PREMATURE_WALKTHROUGH": "Never let panels/prophecies spoil the whole chapter's timeline and cash reward upfront; reveal only danger and hard cost.",
+        "SIGNING_FLAT_EMOTIONAL_PULSE": "Prioritize visceral pain, rage, and survival urgency over detached camera-like stage directions.",
+        "SIGNING_HOOK_BAIT_SWITCH": "Deliver the core spectacle promised by your title/blurb within the first 1200 Han of Chapter 1.",
+        "SIGNING_WEAK_CLIFFHANGER": "End the chapter on an unresolved threat, reversal, or countdown collision."
       },
       "hintMessages": {
         "SUBJECT_CONTINUITY_DISABLED": "Hint: No characterNames found (ledger.characterNames is empty), so SUBJECT_AMBIGUITY checks were skipped. Run `inkbone import-ledger <dir> --auto-characters` or add characterNames to ledger.json.",

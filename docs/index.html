@@ -515,13 +515,19 @@
 
         <div id="genreMetaBox" class="genre-meta"></div>
 
+        <label class="field" style="margin-bottom:10px;">
+          内投简介 / 核心卖点（可选，勾选 --signing-guard 时核验前 1200 字是否货不对板）
+          <input id="blurbInput" type="text" placeholder="例如：极寒末日降临，我在防空洞觉醒序列面板囤积异兽晶核..." />
+        </label>
+
         <textarea id="chapterInput" placeholder="在这里粘贴待检章节正文，或直接把本地 .md / .txt 文件拖进此框（纯浏览器本地处理，不上传）..."></textarea>
 
         <div class="actions-row">
           <div class="checks-inline">
             <label><input id="skipLengthCheck" type="checkbox" checked /> 跳过单章字数区间门禁</label>
-            <label><input id="goldenThreeCheck" type="checkbox" /> 黄金三章首屏留存门禁（--golden-three）</label>
-            <label><input id="aigcGuardCheck" type="checkbox" /> 280 字滑窗 AIGC 结构卫士（--aigc-guard）</label>
+            <label><input id="goldenThreeCheck" type="checkbox" /> 黄金三章首屏留存（--golden-three）</label>
+            <label><input id="signingGuardCheck" type="checkbox" /> 七猫/买量签约审稿尺（--signing-guard）</label>
+            <label><input id="aigcGuardCheck" type="checkbox" /> 280 字滑窗 AIGC 卫士（--aigc-guard）</label>
             <label><input id="strictModeCheck" type="checkbox" /> 严格模式（--strict）</label>
           </div>
           <div class="btns-inline">

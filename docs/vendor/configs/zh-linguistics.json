@@ -711,7 +711,18 @@
     "reader_filler_skim",
     "reader_micro_bloat",
     "reader_dialogue_awkward",
-    "reader_exposition_drag"
+    "reader_exposition_drag",
+    "signing_mundane_hook",
+    "signing_promise_delay",
+    "signing_spoiler_leak",
+    "signing_weak_empathy",
+    "signing_flat_pacing",
+    "signing_strong_hook",
+    "ai_as_you_know_dialogue",
+    "ai_stage_gesture_pingpong",
+    "ai_turn_based_npc",
+    "ai_scene_teleport_seam",
+    "ai_redundant_modifier_padding"
   ],
   "bannedStyleReviewKeywords": [
     "五感",
@@ -741,7 +752,18 @@
     "redundant_scene_beat",
     "pov_boundary_breach",
     "character_logic_suicide",
-    "tool_causality_mismatch"
+    "tool_causality_mismatch",
+    "signing_mundane_hook",
+    "signing_promise_delay",
+    "signing_spoiler_leak",
+    "signing_weak_empathy",
+    "signing_flat_pacing",
+    "signing_strong_hook",
+    "ai_as_you_know_dialogue",
+    "ai_stage_gesture_pingpong",
+    "ai_turn_based_npc",
+    "ai_scene_teleport_seam",
+    "ai_redundant_modifier_padding"
   ],
   "outlineCopy": {
     "minRunChars": 16,

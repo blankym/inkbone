@@ -1,0 +1,327 @@
+// 零文件系统依赖的商业买量首章与黄金三章签约评估核心模块（七猫 / 番茄直投标准）
+// 代码本体严格保持零中文字符字面量，所有词表统一采用 Unicode 转义序列
+
+const RE_HAN_GLOBAL = /\p{Script=Han}/gu;
+const RE_QUOTE_SPAN = /\u201c[^\u201d\r\n]*\u201d|\u300c[^\u300d\r\n]*\u300d|\u300e[^\u300f\r\n]*\u300f/gu;
+
+// 1. 致命生存危机、暴力对抗与灾变信号词（死/杀/血/尸/伤/断/碎/毒/冻/寒/饿/兽/怪/诡/灾/逃/踹/砸/刀/剑/枪/炸/裂/塌/灭/亡/命/危/绝境/倒计时/活不过）
+const RE_SURVIVAL_CRISIS =
+  /\u6b7b|\u6740|\u8840|\u5c38|\u4f24|\u65ad|\u788e|\u6bd2|\u51bb|\u5bd2|\u997f|\u517d|\u602a|\u8be1|\u707e|\u9003|\u8e39|\u7838|\u5200|\u5251|\u67aa|\u70b8|\u88c2|\u584c|\u706d|\u4ea1|\u547d|\u5371|\u7edd\u5883|\u5012\u8ba1\u65f6|\u6d3b\u4e0d\u8fc7/gu;
+
+// 2. 强恨点、背叛抛弃与生存剥夺信号词（弃/滚/抢/夺/逼/债/封/抓/囚/叛/害/坑/冤/贱/废/退婚/除名/顶罪/背锅/抽干/挖/克扣/霸占/推出去）
+const RE_BETRAYAL_HATE =
+  /\u5f03|\u6eda|\u62a2|\u593a|\u903c|\u503a|\u5c01|\u6293|\u56da|\u53db|\u5bb3|\u5751|\u51a4|\u8d31|\u5e9f|\u9000\u5a5a|\u9664\u540d|\u9876\u7f6a|\u80cc\u9505|\u62bd\u5e72|\u6316|\u514b\u6263|\u9738\u5360|\u63a8\u51fa\u53bb/gu;
+
+// 3. 劝退买量读者的家长里短/琐碎杂务开局信号词（房租/水电费/电表/五毛/旧货铺/修配/电饭煲/吹风机/瓜子/泡茶/早饭/打卡/余烬拨平/吹干墨迹）
+const RE_MUNDANE_OPENING =
+  /\u623f\u79df|\u6c34\u7535\u8d39|\u7535\u8868|\u4e94\u6bdb|\u65e7\u8d27\u94fa|\u4fee\u914d|\u7535\u996d\u7172|\u5439\u98ce\u673a|\u74dc\u5b50|\u6ce1\u8336|\u65e9\u996d|\u6253\u5361|\u4f59\u70ec|\u5439\u5e72\u58a8\u8ff9/gu;
+
+// 4. 开篇前 1200 字金手指“全知攻略说明书”泄底模式（提前预告几分钟后谁到场、给多少钱或准爆什么结果）
+const RE_WALKTHROUGH_SPOILER_BLOCK =
+  /(?:\u6298\u4ef7\u5355|\u8d26\u5355|\u9762\u677f|\u63d0\u793a|\u5149\u5e55|\u7cfb\u7edf|\u5b57\u6761|\u8bb0\u5fc6)[\s\S]{0,240}(?:\u5206\u949f\u540e|\u5206\u534a\u949f\u540e|\u79d2\u540e|\u523b\u949f\u540e)[\s\S]{0,160}(?:\u5835\u4f4f|\u8d76\u5230|\u6740\u5230|\u8e39\u95e8|\u5305\u6284|\u73b0\u94b1|\u624b\u5de5\u8d39|\u8d4f\u91d1|\u5956\u52b1)/u;
+const RE_SCHEDULED_PREDICTION =
+  /[\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u4e24\u534a0-9]+(?:\u5206\u949f|\u5206\u534a\u949f|\u523b\u949f)(?:\u540e)?[^\u3002\uff01\uff1f\r\n]{0,18}(?:\u51c6\u7206|\u5835\u4f4f|\u5fc5\u6b7b|\u6740\u5230|\u5305\u6284)/gu;
+
+// 5. 生理痛感、狠劲与强烈主观情绪词 vs 喝茶嗑瓜子监控闲适词
+const RE_VISCERAL_PULSE =
+  /\u75bc|\u75db|\u51b7|\u5bd2|\u70eb|\u9ebb|\u6296|\u5598|\u54b3\u8840|\u54ac\u7259|\u6525|\u6b7b|\u6d3b|\u6068|\u6012|\u6740|\u62fc|\u6eda|\u8840|\u547d|\u75af|\u72e0|\u8d4c|\u997f|\u6e34|\u7a92\u606f|\u88c2|\u7838/gu;
+const RE_LEISURE_STAGE =
+  /\u55d1\u8d77?\u74dc\u5b50|\u559d\u4e86?\u53e3(?:\u51c9\u6c34|\u51c9\u8336|\u8336\u6c34)|\u5012\u4e86?\u7eb8\u676f|\u62ff\u62b9\u5e03\u64e6|\u6162\u60a0\u60a0/gu;
+
+// 6. 序列/战力/核心战利品晋升锚点（用于黄金三章升级链校验：序列/阶/重/层/级/突破/觉醒/晋升/吸收/面板/源质/晶核/基因）
+const RE_PROGRESSION_PAYOFF =
+  /\u5e8f\u5217|\u4e00\u9636|\u4e8c\u9636|\u4e00\u91cd|\u4e8c\u91cd|\u7a81\u7834|\u89c9\u9192|\u664b\u5347|\u541e\u566c|\u5438\u6536|\u6e90\u8d28|\u6676\u6838|\u57fa\u56e0|\u8bcd\u6761|\u6743\u9650|\u6c14\u8840|\u5200\u610f|\u6218\u529b/gu;
+
+function countHanChars(text) {
+  const m = String(text || "").match(RE_HAN_GLOBAL);
+  return m ? m.length : 0;
+}
+
+function countRegex(text, re) {
+  const clone = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const m = String(text || "").match(clone);
+  return m ? m.length : 0;
+}
+
+// 按有效汉字上限截取正文前 N 字区间，同时返回起止行号与拼接文本
+function sliceByHanWindow(paragraphs, maxHan, fromEnd = false) {
+  if (!paragraphs || paragraphs.length === 0) {
+    return { text: "", hanChars: 0, startLine: 1, endLine: 1 };
+  }
+  const ordered = fromEnd ? [...paragraphs].reverse() : paragraphs;
+  const picked = [];
+  let acc = 0;
+  for (const p of ordered) {
+    picked.push(p);
+    acc += p.hanLen;
+    if (acc >= maxHan) break;
+  }
+  if (fromEnd) picked.reverse();
+  return {
+    text: picked.map((p) => p.text).join("\n"),
+    hanChars: acc,
+    startLine: picked[0].line,
+    endLine: picked[picked.length - 1].line,
+  };
+}
+
+// 提取带行号的正文自然段（跳过空行、标题与分隔线）
+export function extractSigningParagraphs(rawContent) {
+  const lines = String(rawContent || "").split(/\r?\n/u);
+  const paras = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#") || /^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) continue;
+    const hanLen = countHanChars(trimmed);
+    if (hanLen === 0) continue;
+    paras.push({ line: i + 1, text: trimmed, hanLen });
+  }
+  return paras;
+}
+
+// 从简介文本中自动抽取高辨识度的核心奇观承诺词（排除通用停用词，供首章货不对板核验）
+export function extractPromiseKeywords(blurbText) {
+  if (!blurbText) return [];
+  const candidates = [];
+  // 提取简介中引号或冒号后极具画面感的双字至四字实词锚点（如玉镯/黑头发/网约车/极寒/序列/晶核/防空洞/血月）
+  const anchorRe =
+    /\u7389\u956f|\u9ed1\u5934\u53d1|\u7f51\u7ea6\u8f66|\u9b3c\u5e02|\u9632\u7a7a\u6d1e|\u9ed1\u767d\u5c0f?\u7535\u89c6|\u6781\u5bd2|\u8840\u6708|\u517d\u6f6e|\u5c38\u6f6e|\u5e8f\u5217|\u6676\u6838|\u907f\u96be\u6240|\u5f02\u517d|\u8be1\u5f02|\u526f\u672c/gu;
+  const matches = String(blurbText).match(anchorRe) || [];
+  for (const m of matches) {
+    if (!candidates.includes(m)) candidates.push(m);
+  }
+  return candidates;
+}
+
+// 对单章（重点为黄金第 1 章）执行七猫/番茄商业买量签约五维评估
+export function evaluateSigningReadiness(rawContent, options = {}) {
+  const paras = extractSigningParagraphs(rawContent);
+  const totalHan = paras.reduce((acc, p) => acc + p.hanLen, 0);
+  if (paras.length === 0 || totalHan === 0) {
+    return {
+      pass: false,
+      score: 0,
+      grade: "C",
+      totalHan: 0,
+      dimensions: null,
+      issues: [],
+    };
+  }
+
+  const coldOpen = sliceByHanWindow(paras, options.coldOpenHan || 220, false);
+  const firstScreen = sliceByHanWindow(paras, options.openingWindowHan || 500, false);
+  const effectivePromiseHan =
+    options.promiseWindowHan || Math.min(1200, Math.max(200, Math.floor(totalHan * 0.5)));
+  const firstHalf = sliceByHanWindow(paras, effectivePromiseHan, false);
+  const tailWindow = sliceByHanWindow(paras, options.tailWindowHan || 260, true);
+  const fullJoined = paras.map((p) => p.text).join("\n");
+  const narrationOnly = fullJoined.replace(RE_QUOTE_SPAN, " ");
+
+  // 维度 1：前 220 字冷启动秒入危机（防慢热铺垫风景或独自干杂活）
+  const coldCrisisHits =
+    countRegex(coldOpen.text, RE_SURVIVAL_CRISIS) +
+    countRegex(coldOpen.text, RE_BETRAYAL_HATE);
+  const coldMundaneHits = countRegex(coldOpen.text, RE_MUNDANE_OPENING);
+
+  // 维度 2：首屏 500 字生死压迫 + 强恨点负资产密度
+  const screenCrisisHits = countRegex(firstScreen.text, RE_SURVIVAL_CRISIS);
+  const screenBetrayalHits = countRegex(firstScreen.text, RE_BETRAYAL_HATE);
+  const screenMundaneHits = countRegex(firstScreen.text, RE_MUNDANE_OPENING);
+  const screenStakesTotal = screenCrisisHits + screenBetrayalHits;
+
+  // 维度 3：前 1200 字防“全知攻略说明书”提前泄底
+  const hasWalkthroughBlock = RE_WALKTHROUGH_SPOILER_BLOCK.test(firstHalf.text);
+  const scheduledPredictions = countRegex(firstHalf.text, RE_SCHEDULED_PREDICTION);
+  let walkthroughLine = firstHalf.startLine;
+  if (hasWalkthroughBlock || scheduledPredictions >= 2) {
+    for (const p of paras) {
+      if (
+        RE_WALKTHROUGH_SPOILER_BLOCK.test(p.text) ||
+        countRegex(p.text, RE_SCHEDULED_PREDICTION) >= 1
+      ) {
+        walkthroughLine = p.line;
+        break;
+      }
+    }
+  }
+
+  // 维度 4：全章主角痛感/狠劲脉冲 vs 嗑瓜子喝凉水监控白描
+  const visceralHits = countRegex(fullJoined, RE_VISCERAL_PULSE);
+  const visceralPer1k = Number(((visceralHits * 1000) / Math.max(totalHan, 1)).toFixed(2));
+  const leisureHits = countRegex(narrationOnly, RE_LEISURE_STAGE);
+
+  // 维度 5：核心奇观承诺前 1200 字兑现 & 章尾 260 字断章钩
+  const explicitPromises = Array.isArray(options.promiseTerms)
+    ? options.promiseTerms.filter(Boolean)
+    : extractPromiseKeywords(options.blurbText || "");
+  const matchedPromisesEarly = explicitPromises.filter((kw) =>
+    firstHalf.text.includes(kw)
+  );
+  const matchedPromisesLateOnly = explicitPromises.filter(
+    (kw) => !firstHalf.text.includes(kw) && fullJoined.includes(kw)
+  );
+
+  const tailTensionHits =
+    countRegex(tailWindow.text, RE_SURVIVAL_CRISIS) +
+    countRegex(tailWindow.text, RE_BETRAYAL_HATE);
+  const tailHasQuoteOrExclaim = /[\u201c\u300c\uff01\uff1f!?]/u.test(tailWindow.text);
+
+  const issues = [];
+  let score = 100;
+
+  if (totalHan >= 300 && (coldCrisisHits === 0 || coldMundaneHits >= 2)) {
+    score -= 18;
+    issues.push({
+      code: "SIGNING_SLOW_COLD_OPEN",
+      severity: "warning",
+      line: coldOpen.startLine,
+      detail: `first ${coldOpen.hanChars} Han has ${coldCrisisHits} lethal/hate signals and ${coldMundaneHits} mundane-chore signals`,
+    });
+  }
+
+  if (
+    totalHan >= 350 &&
+    (screenStakesTotal < 3 || (screenMundaneHits >= 3 && screenStakesTotal < 6))
+  ) {
+    score -= 24;
+    issues.push({
+      code: "SIGNING_MUNDANE_OPENING",
+      severity: "warning",
+      line: firstScreen.startLine,
+      detail: `first 500 Han stakes=${screenStakesTotal} (crisis=${screenCrisisHits}, hate=${screenBetrayalHits}) vs mundane=${screenMundaneHits}`,
+    });
+  }
+
+  if (hasWalkthroughBlock || scheduledPredictions >= 2) {
+    score -= 25;
+    issues.push({
+      code: "SIGNING_PREMATURE_WALKTHROUGH",
+      severity: "warning",
+      line: walkthroughLine,
+      detail: `opening 1200 Han leaks scheduled future script/payoff before crisis collision (predictions=${scheduledPredictions})`,
+    });
+  }
+
+  if (totalHan >= 400 && (visceralPer1k < 4.5 || (leisureHits >= 2 && visceralPer1k < 8.5))) {
+    score -= 18;
+    issues.push({
+      code: "SIGNING_FLAT_EMOTIONAL_PULSE",
+      severity: "warning",
+      line: paras[0].line,
+      detail: `visceralPer1k=${visceralPer1k} (leisureStageHits=${leisureHits}); reads like detached CCTV stage directions`,
+    });
+  }
+
+  if (explicitPromises.length >= 2 && matchedPromisesEarly.length === 0) {
+    const delayedDesc =
+      matchedPromisesLateOnly.length > 0
+        ? `delayed past first ${effectivePromiseHan} Han: [${matchedPromisesLateOnly.join(", ")}]`
+        : `missing from first ${effectivePromiseHan} Han: [${explicitPromises.slice(0, 4).join(", ")}]`;
+    score -= 16;
+    issues.push({
+      code: "SIGNING_HOOK_BAIT_SWITCH",
+      severity: "warning",
+      line: firstHalf.startLine,
+      detail: `blurb spectacle ${delayedDesc}`,
+    });
+  }
+
+  if (totalHan >= 800 && tailTensionHits === 0 && !tailHasQuoteOrExclaim) {
+    score -= 12;
+    issues.push({
+      code: "SIGNING_WEAK_CLIFFHANGER",
+      severity: "warning",
+      line: tailWindow.startLine,
+      detail: `closing ${tailWindow.hanChars} Han lacks immediate threat, reversal, or countdown hook`,
+    });
+  }
+
+  const finalScore = Math.max(0, Math.min(100, score));
+  const grade =
+    finalScore >= 88 ? "S" : finalScore >= 78 ? "A" : finalScore >= 65 ? "B" : "C";
+
+  return {
+    pass: finalScore >= 78 && issues.length === 0,
+    score: finalScore,
+    grade,
+    totalHan,
+    dimensions: {
+      coldOpenCrisisHits: coldCrisisHits,
+      firstScreenStakesHits: screenStakesTotal,
+      firstScreenMundaneHits: screenMundaneHits,
+      walkthroughSpoilerDetected: Boolean(hasWalkthroughBlock || scheduledPredictions >= 2),
+      visceralPer1k,
+      leisureStageHits: leisureHits,
+      matchedPromisesEarly,
+      matchedPromisesLateOnly,
+      tailTensionHits,
+    },
+    issues,
+  };
+}
+
+// 对黄金三章（第 1-3 章）执行商业签约连贯梯度评估（首章绝境反杀 -> 次章冲突升级 -> 三章实质晋升锁主线）
+export function evaluateMultiChapterSigning(chapterEntries, options = {}) {
+  const list = Array.isArray(chapterEntries) ? chapterEntries : [];
+  if (list.length === 0) {
+    return {
+      pass: false,
+      overallScore: 0,
+      grade: "C",
+      progressionPayoffHits: 0,
+      chapters: [],
+    };
+  }
+
+  const chReports = list.slice(0, 3).map((entry, idx) => {
+    const isChapterOne = idx === 0;
+    const evalRes = evaluateSigningReadiness(entry.text, {
+      ...options,
+      blurbText: isChapterOne ? options.blurbText : "",
+      promiseTerms: isChapterOne ? options.promiseTerms : [],
+    });
+    const progHits = countRegex(entry.text, RE_PROGRESSION_PAYOFF);
+    return {
+      name: entry.name || `ch0${idx + 1}.md`,
+      chapterIndex: idx + 1,
+      progressionHits: progHits,
+      ...evalRes,
+    };
+  });
+
+  const totalProgressionHits = chReports.reduce((a, c) => a + c.progressionHits, 0);
+  const ch1Score = chReports[0].score;
+  const meanScore = Math.round(
+    chReports.reduce((a, c) => a + c.score, 0) / chReports.length
+  );
+  // 商业初审 70% 权重压在第 1 章前 1500 字生死线上
+  let overallScore = Math.round(ch1Score * 0.7 + meanScore * 0.3);
+  const portfolioIssues = [];
+
+  if (list.length >= 3 && totalProgressionHits < 3) {
+    overallScore = Math.max(0, overallScore - 10);
+    portfolioIssues.push({
+      code: "SIGNING_WEAK_THREE_CHAPTER_ESCALATION",
+      detail: `Golden-Three chapters have low sequence/tier progression payoff (${totalProgressionHits} hits)`,
+    });
+  }
+
+  const grade =
+    overallScore >= 88
+      ? "S"
+      : overallScore >= 78
+        ? "A"
+        : overallScore >= 65
+          ? "B"
+          : "C";
+
+  return {
+    pass: chReports[0].score >= 78 && overallScore >= 78 && portfolioIssues.length === 0,
+    overallScore,
+    grade,
+    progressionPayoffHits: totalProgressionHits,
+    portfolioIssues,
+    chapters: chReports,
+  };
+}
