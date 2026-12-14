@@ -5,6 +5,16 @@ import {
   classifyParagraphCadence,
   computeCadenceEntropy,
   measureCompoundBricks,
+  scanQuoteBureaucraticLeaks,
+  scanExpositoryMonologueQuotes,
+  scanTropeAwakeningSynopsis,
+  scanDocumentOcrReadouts,
+  scanCharacterCardTags,
+  scanMultiClauseQuoteLeads,
+  scanSplitContrastRhetoric,
+  scanSoloClueMutters,
+  scanCinematicTrailerFraming,
+  scanStaticRetrospectLumps,
   extractNumberedParagraphs,
   evaluateWindowSlice,
   scanChapterAigcWindows,
@@ -14,12 +24,22 @@ export {
   classifyParagraphCadence,
   computeCadenceEntropy,
   measureCompoundBricks,
+  scanQuoteBureaucraticLeaks,
+  scanExpositoryMonologueQuotes,
+  scanTropeAwakeningSynopsis,
+  scanDocumentOcrReadouts,
+  scanCharacterCardTags,
+  scanMultiClauseQuoteLeads,
+  scanSplitContrastRhetoric,
+  scanSoloClueMutters,
+  scanCinematicTrailerFraming,
+  scanStaticRetrospectLumps,
   extractNumberedParagraphs,
   evaluateWindowSlice,
   scanChapterAigcWindows,
 };
 
-// 批量扫描单章或目录的离线 280 字滑窗 AIGC 结构风险，输出汇总报告
+// 批量扫描单章或目录的确定性结构节奏与 SOP 病灶门控状态，输出汇总报告
 export function checkFilesAigcRisk(targetPaths, options = {}) {
   const files = collectTextFiles(targetPaths);
   const threshold = options.threshold !== undefined ? Number(options.threshold) : 0.5;
@@ -39,8 +59,11 @@ export function checkFilesAigcRisk(targetPaths, options = {}) {
   }
 
   const failingChapters = chapters.filter((c) => !c.pass);
+  const pass = failingChapters.length === 0;
   return {
-    pass: failingChapters.length === 0,
+    pass,
+    verdict: pass ? "CLEAN" : "ALARM",
+    deterministicMode: true,
     threshold,
     filesScanned: chapters.length,
     failingCount: failingChapters.length,
@@ -48,50 +71,77 @@ export function checkFilesAigcRisk(targetPaths, options = {}) {
   };
 }
 
-// 将滑窗 AIGC 预检结果格式化为直观的 Markdown 诊断报告（含非神经规则说明与模拟 280 字合并分段）
+// 将确定性结构病灶门控结果格式化为 Markdown 诊断报告（非外部神经概率预测器，优先展示 CLEAN/ALARM 与命中病灶标签）
 export function formatAigcCheckMarkdown(batchReport) {
+  const verdict = batchReport.verdict || (batchReport.pass ? "CLEAN" : "ALARM");
+  const statusStr = batchReport.pass
+    ? "PASS"
+    : `ALERT (${batchReport.failingCount} file(s))`;
   const lines = [
-    "# InkBone Offline AIGC Window Guard (Smoke Alarm)",
+    "# InkBone Offline AIGC Window Guard - Deterministic Structural Cadence & SOP Guard",
     "",
-    "> Note: smoke alarm only. It flags paragraph-cadence walls, modifier bricks, punctuation tics and stock phrases. Cross-book validation shows it does NOT predict external AIGC detector scores. Read the flagged spans as a reader, fix what actually reads badly, clear the alarms, then stop. Do not edit to chase a number.",
+    "> Deterministic Structural Cadence & SOP Guard (NOT an external neural detector probability predictor). Evaluates 100% boolean structural defect gates (paragraph-cadence walls, expository monologue quotes, bureaucratic speech leaks, and modifier bricks). Clear concrete structural alarms as a reader; never edit to chase pseudo-probabilities.",
     "",
-    `- **Scanned**: ${batchReport.filesScanned} | **Threshold**: \`${batchReport.threshold}\` | **Status**: ${batchReport.pass ? "PASS" : `ALERT (${batchReport.failingCount} file(s))`}`,
+    `- **Verdict**: \`${verdict}\` | **Scanned**: ${batchReport.filesScanned} | **Mode**: \`Deterministic Structural Gate\` | **Status**: ${statusStr}`,
     "",
-    "| File | Max Win Risk | Worst Span | MATTR-80 | De% / Dem% | Entropy | Sandwich% | Flagged Wins |",
-    "| :--- | ---: | :--- | ---: | :--- | ---: | ---: | ---: |",
+    "| File | Verdict | Flagged Wins | Blocking / Advisory | Worst Span | Entropy | Sandwich% | Tier |",
+    "| :--- | :---: | ---: | :---: | :--- | ---: | ---: | ---: |",
   ];
 
   for (const ch of batchReport.chapters) {
     const w = ch.worstWindow;
+    const chVerdict = ch.verdict || (ch.pass ? "CLEAN" : "ALARM");
     const span = w ? `L${w.startLine}-L${w.endLine}` : "-";
-    const mattr = w && w.mattr80 !== undefined ? w.mattr80.toFixed(3) : "-";
-    const deDem = w ? `${w.dePer100} / ${w.demonsPer100}` : "-";
+    const bCount = ch.totalBlockingDefects ?? (w?.blockingReasons?.length || 0);
+    const aCount = ch.totalAdvisoryHints ?? (w?.advisoryReasons?.length || 0);
+    const tierStr = Number(ch.maxWindowRisk || 0).toFixed(2);
     lines.push(
-      `| ${ch.file} | **${ch.maxWindowRisk.toFixed(4)}** | ${span} | ${mattr} | ${deDem} | ${ch.chapterCadence.cadenceEntropy.toFixed(2)} | ${(ch.chapterCadence.sandwichRatio * 100).toFixed(0)}% | ${ch.flaggedWindows.length} |`
+      `| ${ch.file} | **${chVerdict}** | ${ch.flaggedWindows.length} | ${bCount} / ${aCount} | ${span} | ${ch.chapterCadence.cadenceEntropy.toFixed(2)} | ${(ch.chapterCadence.sandwichRatio * 100).toFixed(0)}% | \`${tierStr}\` |`
     );
   }
 
   for (const ch of batchReport.chapters) {
-    if (ch.flaggedWindows.length === 0 && (!ch.mergedSegments || ch.mergedSegments.every((s) => !s.flagged))) {
+    const hasFlaggedSeg =
+      Array.isArray(ch.mergedSegments) && ch.mergedSegments.some((s) => s.flagged);
+    if (ch.flaggedWindows.length === 0 && !hasFlaggedSeg) {
       continue;
     }
     lines.push("", `## ${ch.file}`);
-    if (ch.mergedSegments && ch.mergedSegments.some((s) => s.flagged)) {
-      lines.push("### ~280-Char Segments");
+    if (hasFlaggedSeg) {
+      lines.push("### Deterministic Merged Spans");
       for (const seg of ch.mergedSegments) {
-        const tag = seg.flagged ? "ALARM" : "OK";
-        const rStr = seg.reasons.length > 0 ? ` [${seg.reasons.join(", ")}]` : "";
+        const tag = seg.flagged ? "ALARM" : "CLEAN";
+        const bList =
+          seg.blockingReasons && seg.blockingReasons.length > 0
+            ? ` blocking=[${seg.blockingReasons.join(", ")}]`
+            : "";
+        const aList =
+          seg.advisoryReasons && seg.advisoryReasons.length > 0
+            ? ` advisory=[${seg.advisoryReasons.join(", ")}]`
+            : !bList && seg.reasons.length > 0
+              ? ` reasons=[${seg.reasons.join(", ")}]`
+              : "";
         lines.push(
-          `- **Seg ${seg.order} (L${seg.startLine}-L${seg.endLine}, ${seg.hanChars} Han)**: \`${seg.estimatedRisk.toFixed(4)}\` (${tag})${rStr}`
+          `- **Seg ${seg.order} (L${seg.startLine}-L${seg.endLine}, ${seg.hanChars} Han)**: **${tag}** (tier=\`${Number(seg.estimatedRisk || 0).toFixed(2)}\`)${bList}${aList}`
         );
       }
     }
     if (ch.flaggedWindows.length > 0) {
-      lines.push("### Flagged Sliding Windows");
+      lines.push("### Flagged Structural Windows");
       for (const fw of ch.flaggedWindows) {
-        const reasons = fw.reasons.length > 0 ? fw.reasons.join(", ") : "elevated_composite_risk";
+        const bTags =
+          fw.blockingReasons && fw.blockingReasons.length > 0
+            ? `blocking=[${fw.blockingReasons.join(", ")}]`
+            : "";
+        const aTags =
+          fw.advisoryReasons && fw.advisoryReasons.length > 0
+            ? `advisory=[${fw.advisoryReasons.join(", ")}]`
+            : "";
+        const tagSummary =
+          [bTags, aTags].filter(Boolean).join(" ") ||
+          (fw.reasons.length > 0 ? fw.reasons.join(", ") : "structural_defect_gate");
         lines.push(
-          `- **L${fw.startLine}-L${fw.endLine}** (\`risk=${fw.estimatedRisk.toFixed(4)}\`, mattr80=${fw.mattr80}, seq=\`${fw.sequence}\`, de=${fw.dePer100}, dem=${fw.demonsPer100}, brick1k=${fw.brickPer1k}): ${reasons}`
+          `- **L${fw.startLine}-L${fw.endLine}** (**${fw.verdict || "ALARM"}**, seq=\`${fw.sequence}\`, quoteRatio=${fw.quoteCharRatio}, brick1k=${fw.brickPer1k}, tier=\`${Number(fw.estimatedRisk || 0).toFixed(2)}\`): ${tagSummary}`
         );
       }
     }

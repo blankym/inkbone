@@ -476,6 +476,82 @@ export function resolvePresetFromConfig(presetsConfig, presetName) {
   return preset;
 }
 
+// 从母语口述节奏锚点配置中按题材与子流派解析最匹配的节奏示范片段
+export function resolveCadenceAnchorFromConfig(
+  anchorsConfig,
+  genreInput = null,
+  subgenreInput = null
+) {
+  if (!anchorsConfig || typeof anchorsConfig !== "object") {
+    return null;
+  }
+  const { genre, subgenre } = splitGenreSubgenreSpec(genreInput, subgenreInput);
+  const defaultKey = anchorsConfig.defaultGenre || "general-clean";
+  const instruction = String(anchorsConfig.fenceInstruction || "");
+
+  if (subgenre && anchorsConfig.subgenres && anchorsConfig.subgenres[subgenre]) {
+    const subPack = anchorsConfig.subgenres[subgenre];
+    return {
+      source: "subgenre",
+      id: subgenre,
+      genre: subPack.parentGenre || genre || defaultKey,
+      subgenre,
+      title: String(subPack.title || subgenre),
+      instruction,
+      sample: String(subPack.sample || ""),
+    };
+  }
+
+  const targetGenre =
+    genre && anchorsConfig.genres && anchorsConfig.genres[genre]
+      ? genre
+      : defaultKey;
+  const genrePack = anchorsConfig.genres ? anchorsConfig.genres[targetGenre] : null;
+  if (!genrePack) {
+    return null;
+  }
+  return {
+    source: "genre",
+    id: targetGenre,
+    genre: targetGenre,
+    subgenre: subgenre || null,
+    title: String(genrePack.title || targetGenre),
+    instruction,
+    sample: String(genrePack.sample || ""),
+  };
+}
+
+// 从母语口述节奏锚点配置中解析按幕 4 场景态微锚点（破除中后段 2,000 字后的说明书衰减）
+export function resolveSceneModeAnchorsFromConfig(anchorsConfig) {
+  if (
+    !anchorsConfig ||
+    typeof anchorsConfig !== "object" ||
+    !anchorsConfig.sceneModes ||
+    typeof anchorsConfig.sceneModes !== "object"
+  ) {
+    return null;
+  }
+  const modes = {};
+  for (const [modeId, pack] of Object.entries(anchorsConfig.sceneModes)) {
+    if (!pack || typeof pack !== "object" || !pack.sample) continue;
+    modes[modeId] = {
+      id: modeId,
+      title: String(pack.title || modeId),
+      whenToUse: String(pack.whenToUse || ""),
+      sample: String(pack.sample || ""),
+    };
+  }
+  if (Object.keys(modes).length === 0) {
+    return null;
+  }
+  return {
+    instruction: String(
+      anchorsConfig.sceneModeInstruction || anchorsConfig.fenceInstruction || ""
+    ),
+    modes,
+  };
+}
+
 // 把一份项目规则对象编译为可直接参与扫描的规则层
 export function compileProjectRules(rawRules = {}) {
   const literals = Array.from(

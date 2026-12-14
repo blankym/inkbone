@@ -5,13 +5,17 @@ import { findProjectConfig, loadProjectConfig } from "./config-loader.mjs";
 import { parseChapterNumberAndTitle } from "./importer.mjs";
 import {
   parseTargetLinesSpec,
+  formatLineRangesSpec,
   extractRewriteParagraphs,
+  checkLockedLinePreservation,
   verifyTargetedRewrite,
 } from "./core/rewrite-guard.mjs";
 
 export {
   parseTargetLinesSpec,
+  formatLineRangesSpec,
   extractRewriteParagraphs,
+  checkLockedLinePreservation,
   verifyTargetedRewrite,
 };
 
@@ -96,6 +100,11 @@ export function formatRewriteVerifyMarkdown(report) {
     `- **Han Length**: \`${m.beforeHan} -> ${m.afterHan}\` (\`${sign}\`) | **Changed Paragraphs**: \`${m.changedParagraphCount}/${m.beforeParagraphs}\``,
     `- **Quotes**: \`${m.beforeQuotes} -> ${m.afterQuotes}\` | **Out-of-Scope Collateral**: \`${m.collateralCount}/${m.nonTargetCount}\``,
   ];
+  if (m.lockedParagraphCount > 0) {
+    lines.push(
+      `- **Locked Green Paragraphs**: \`${m.lockedPreservedCount}/${m.lockedParagraphCount}\` preserved verbatim`
+    );
+  }
 
   if (report.issues && report.issues.length > 0) {
     lines.push("", "## Issues");

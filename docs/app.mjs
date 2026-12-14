@@ -7,6 +7,7 @@ import {
   compileTraditionalConfig,
 } from "./vendor/core/config-compiler.mjs";
 import { auditChapterText } from "./vendor/core/auditor.mjs";
+import { scanChapterAigcWindows } from "./vendor/core/aigc-guard.mjs";
 import { normalizeProseText } from "./vendor/core/normalizer.mjs";
 import { compileBoundaryPacket } from "./vendor/core/boundary-compiler.mjs";
 import { validateEvidenceReview } from "./vendor/core/evidence-validator.mjs";
@@ -31,10 +32,12 @@ export const state = {
   messagesConfig: null,
   traditionalConfig: null,
   platformsConfig: null,
+  cadenceAnchorsConfig: null,
   samples: null,
   activeAuditPresetId: null,
   activeReviewPresetKey: "hallucinated",
   lastAuditResult: null,
+  lastAigcScan: null,
   lastAuditText: "",
   bookEntries: [],
   lastBookReport: null,
@@ -116,14 +119,17 @@ function renderGenreMeta() {
   }
 }
 
-// 渲染顶部语言学指标卡片
-function renderKpis(result) {
+// 渲染顶部语言学指标卡片（含确定性结构病灶门控 CLEAN / ALARM 状态）
+function renderKpis(result, aigcScan = null) {
   const grid = el("kpiGrid");
   const zh = getZhLocale();
   const labels = zh.metricLabels || state.samples.metricLabels || {};
   const sevLabels = zh.severityLabels || state.samples.severityLabels || {};
   const m = result.metrics || {};
   const s = result.summary || {};
+  const gateVerdict = aigcScan
+    ? aigcScan.verdict || (aigcScan.pass ? "CLEAN" : "ALARM")
+    : null;
 
   const cards = [
     { val: s.error || 0, label: sevLabels.error || "error", color: s.error ? "var(--accent)" : "var(--ok)" },
@@ -135,6 +141,13 @@ function renderKpis(result) {
     { val: m.mattr50 ?? 0, label: labels.mattr50 || "mattr50" },
     { val: m.dePer100Han ?? 0, label: labels.dePer100Han || "dePer100Han" },
   ];
+  if (gateVerdict) {
+    cards.push({
+      val: gateVerdict,
+      label: "Structural Gate",
+      color: gateVerdict === "CLEAN" ? "var(--ok)" : "var(--warn)",
+    });
+  }
 
   grid.replaceChildren();
   for (const item of cards) {
@@ -431,8 +444,22 @@ function updateRewritePromptPreview() {
   return built;
 }
 
+// 渲染确定性结构病灶探针（Deterministic Structural Cadence & SOP Guard）状态条
+function appendStructuralGuardBanner(bannerEl, aigcScan) {
+  if (!aigcScan) return;
+  const verdict = aigcScan.verdict || (aigcScan.pass ? "CLEAN" : "ALARM");
+  const flaggedCount = Array.isArray(aigcScan.flaggedWindows)
+    ? aigcScan.flaggedWindows.length
+    : 0;
+  const bCount = aigcScan.totalBlockingDefects ?? 0;
+  const aCount = aigcScan.totalAdvisoryHints ?? 0;
+  const cls = verdict === "CLEAN" ? "status-banner ok" : "status-banner warn";
+  const text = `Deterministic Structural Cadence & SOP Guard (non-probabilistic): VERDICT = ${verdict} | Flagged Wins: ${flaggedCount} | Blocking Tags: ${bCount} | Advisory Tags: ${aCount}`;
+  bannerEl.appendChild(createNode("div", cls, text));
+}
+
 // 渲染右侧诊断手术单与整章门禁告警
-function renderFindings(result) {
+function renderFindings(result, aigcScan = null, aigcGuardEnabled = false) {
   const list = el("findingsList");
   const banner = el("auditBanner");
   const badge = el("findingCountBadge");
@@ -457,6 +484,9 @@ function renderFindings(result) {
     okBox.appendChild(createNode("strong", "", msgs.allClearTitle || "OK"));
     okBox.appendChild(createNode("div", "", msgs.allClearSub || ""));
     banner.appendChild(okBox);
+    if (aigcGuardEnabled) {
+      appendStructuralGuardBanner(banner, aigcScan);
+    }
     return;
   }
 
@@ -466,6 +496,9 @@ function renderFindings(result) {
     banner.appendChild(createNode("div", "status-banner err", msgs.failStrict || "STRICT FAIL"));
   } else {
     banner.appendChild(createNode("div", "status-banner err", msgs.failDefault || "FAIL"));
+  }
+  if (aigcGuardEnabled) {
+    appendStructuralGuardBanner(banner, aigcScan);
   }
 
   for (const target of targets) {
@@ -509,10 +542,25 @@ function renderFindings(result) {
     card.appendChild(head);
 
     const metaParts = [];
-    if (v.actual !== undefined) metaParts.push(`actual: ${v.actual}`);
-    if (v.maxAllowed !== undefined) metaParts.push(`max: ${v.maxAllowed}`);
-    if (v.minRequired !== undefined) metaParts.push(`min: ${v.minRequired}`);
-    if (v.expected !== undefined) metaParts.push(`expected: ${JSON.stringify(v.expected)}`);
+    if (v.code === "AIGC_WINDOW_RISK") {
+      metaParts.push("VERDICT: ALARM (Deterministic Structural Cadence & SOP Guard)");
+      if (v.count !== undefined) metaParts.push(`flaggedWindows: ${v.count}`);
+      if (Array.isArray(v.windows) && v.windows.length > 0) {
+        const winSummaries = v.windows.slice(0, 4).map((w) => {
+          const tags = (w.blockingReasons && w.blockingReasons.length > 0
+            ? w.blockingReasons
+            : w.reasons || []
+          ).join(",");
+          return `L${w.startLine}-L${w.endLine}[${tags || "defect"}]`;
+        });
+        metaParts.push(`spans: ${winSummaries.join("; ")}`);
+      }
+    } else {
+      if (v.actual !== undefined) metaParts.push(`actual: ${v.actual}`);
+      if (v.maxAllowed !== undefined) metaParts.push(`max: ${v.maxAllowed}`);
+      if (v.minRequired !== undefined) metaParts.push(`min: ${v.minRequired}`);
+      if (v.expected !== undefined) metaParts.push(`expected: ${JSON.stringify(v.expected)}`);
+    }
     if (metaParts.length > 0) {
       card.appendChild(createNode("div", "finding-detail", metaParts.join(" | ")));
     }
@@ -564,7 +612,12 @@ export function runAudit() {
     traditionalConfig: state.traditionalConfig,
   });
 
+  const aigcScan = scanChapterAigcWindows(text, {
+    genre,
+    exemptTerms: characterNames,
+  });
   state.lastAuditResult = result;
+  state.lastAigcScan = aigcScan;
   state.lastAuditText = text;
   el("promptCopyNotice").style.display = "none";
 
@@ -580,10 +633,10 @@ export function runAudit() {
     violationSeverityMap.set(v.code, v.severity);
   }
 
-  renderKpis(result);
+  renderKpis(result, aigcScan);
   renderRhythmStrip(text, result, violationSeverityMap);
   renderAnnotatedLines(text, result.surgeryTargets, violationSeverityMap);
-  renderFindings(result);
+  renderFindings(result, aigcScan, aigcGuard);
   updateRewritePromptPreview();
 }
 
@@ -694,7 +747,10 @@ function renderLedgerHealth(ledger, chapterNo) {
   const issueLabels = zh.ledgerIssueLabels || {};
   healthBox.replaceChildren();
 
-  const health = validateLedger(ledger, { currentChapter: chapterNo });
+  const health = validateLedger(ledger, {
+    currentChapter: chapterNo,
+    linguisticsConfig: state.linguistics,
+  });
   if (health.issues.length === 0) {
     const okMsg = interpolate(msgs.ledgerHealthy || "OK", {
       chapters: health.stats.chapterCount,
@@ -740,7 +796,12 @@ function runPacket() {
   const chapterNo = Number(el("packetChapterInput").value || 1);
   renderLedgerHealth(ledger, chapterNo);
   try {
-    const packet = compileBoundaryPacket(ledger, chapterNo, "");
+    const packet = compileBoundaryPacket(ledger, chapterNo, "", {
+      withAnchor: Boolean(state.cadenceAnchorsConfig),
+      cadenceAnchorsConfig: state.cadenceAnchorsConfig,
+      genre: ledger.genre || el("genreSelect")?.value || null,
+      subgenre: ledger.subgenre || el("subgenreSelect")?.value || null,
+    });
     const hasLocked = (packet.knowledgeLedger || []).some((k) => !k.revealed);
     const cls = hasLocked ? "status-banner info" : "status-banner ok";
     const hint = hasLocked ? msgs.packetMaskedHint : msgs.packetRevealedHint;
@@ -995,6 +1056,7 @@ async function init() {
       messagesRaw,
       tradRaw,
       platRaw,
+      anchorsRaw,
       samples,
     ] = await Promise.all([
       fetch("./vendor/configs/zh-linguistics.json").then((r) => r.json()),
@@ -1005,6 +1067,7 @@ async function init() {
       fetch("./vendor/configs/messages.json").then((r) => r.json()),
       fetch("./vendor/configs/zh-traditional.json").then((r) => r.json()),
       fetch("./vendor/configs/platforms.json").then((r) => r.json()),
+      fetch("./vendor/configs/cadence-anchors.json").then((r) => r.json()),
       fetch("./samples.json").then((r) => r.json()),
     ]);
 
@@ -1016,6 +1079,7 @@ async function init() {
     state.messagesConfig = messagesRaw;
     state.traditionalConfig = compileTraditionalConfig(tradRaw);
     state.platformsConfig = platRaw;
+    state.cadenceAnchorsConfig = anchorsRaw;
     state.samples = samples;
 
     // 填充题材与二级子流派下拉列表（Tab 1 与 Tab 4 共用）

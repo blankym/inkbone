@@ -656,3 +656,110 @@ test("v2.3.1 rules catch symmetric/cliche variants while sparing spoken modesty 
   assert.equal(eraArc.portfolioIssues.length, 0);
   assert.ok(eraArc.arcSummary.fulfilledPromisesAcrossArc.length >= 2);
 });
+
+// 9. 深层去 AI 味与文风质感升级：样板戏角色名预警、点名册起头连击、心理喂饭旁白与多 --pair 命令行累加
+test("deep De-AI prose quality checks catch stock archetype names, actor roll-calls, motive spoonfeeding, and AAAA walls", () => {
+  // (a) validateLedger 捕获样板戏角色名，且支持 allowArchetypeNames 显式豁免
+  const stockLedger = {
+    projectTitle: "TestBook",
+    protagonist: { name: "\u5b8b\u536b\u5e73" },
+    characterNames: ["\u5b8b\u536b\u5e73", "\u738b\u7fe0\u82b1", "\u9648\u8000\u7956", "\u97e9\u632f\u90a6"],
+    chapters: [{ chapterNumber: 1, title: "C1", coreSummary: "Summary." }],
+  };
+  const stockHealth = validateLedger(stockLedger);
+  assert.ok(
+    stockHealth.issues.some((i) => i.code === "CLICHE_ARCHETYPE_CHARACTER_NAME")
+  );
+  const exemptedHealth = validateLedger({
+    ...stockLedger,
+    allowArchetypeNames: true,
+  });
+  assert.equal(
+    exemptedHealth.issues.some((i) => i.code === "CLICHE_ARCHETYPE_CHARACTER_NAME"),
+    false
+  );
+
+  // (b) 连续 5 段不同角色名顶格起头触发 actor_rollcall，心理喂饭旁白 >=2 处触发 rhet_motivation_spoonfeed
+  const castLedger = {
+    protagonist: { name: "\u5b8b\u536b\u5e73" },
+    characterNames: [
+      "\u5b8b\u536b\u5e73",
+      "\u5415\u5fb7\u80dc",
+      "\u97e9\u632f\u90a6",
+      "\u5468\u5382\u957f",
+      "\u94b1\u6709\u624d",
+      "\u5b8b\u5c0f\u658c",
+    ],
+  };
+  const rollCallAndSpoonProse = [
+    "# C3",
+    "\u5b8b\u536b\u5e73\u7ad9\u5728\u8003\u5de5\u53f0\u8fb9\u6536\u62fe\u5de5\u5177\u3002",
+    "\u5415\u5fb7\u80dc\u6a2a\u8de8\u534a\u6b65\u6321\u5728\u8f66\u95f4\u95e8\u53e3\u3002",
+    "\u97e9\u632f\u90a6\u56de\u5934\u77aa\u4e86\u5415\u5fb7\u80dc\u4e00\u773c\u3002",
+    "\u5468\u5382\u957f\u628a\u70df\u8482\u6309\u706d\u5728\u7a97\u53f0\u94c1\u76d2\u91cc\u3002",
+    "\u94b1\u6709\u624d\u7f29\u7740\u8116\u5b50\u9000\u5230\u4e86\u8d70\u5eca\u89d2\u843d\u3002",
+    "\u5415\u5fb7\u80dc\u6b63\u6101\u521a\u624d\u7684\u4e8b\u6ca1\u6cd5\u4e0b\u53f0\u3002\u5468\u5382\u957f\u618b\u4e86\u4e00\u65e9\u4e0a\u7684\u90a3\u53e3\u6d4a\u6c14\u603b\u7b97\u5410\u4e86\u51fa\u6765\u3002\u5b8b\u5c0f\u658c\u8fd8\u6307\u671b\u542c\u89c1\u4ed6\u88ab\u8f70\u51fa\u5382\u95e8\u7684\u6d88\u606f\u3002",
+  ].join("\n\n");
+
+  const rcAudit = auditChapterText(rollCallAndSpoonProse, {
+    genre: "urban-realism",
+    ledger: castLedger,
+    skipLengthGate: true,
+  });
+  const rcIssues = rcAudit.surgeryTargets.flatMap((t) => t.issues);
+  assert.ok(
+    rcIssues.some(
+      (i) => i.tag === "opening_pattern_streak" && /actor_rollcall/.test(i.detail)
+    )
+  );
+  assert.ok(rcIssues.some((i) => i.tag === "rhet_motivation_spoonfeed"));
+
+  // (c) 连续 4 段动作冒号对白段触发 action_colon_wall 识别
+  const aaaaProse = [
+    "# C2",
+    "\u8001\u674e\u51d1\u8fc7\u53bb\u626b\u4e86\u4e00\u773c\uff1a\u201c\u767d\u7eb8\u9ed1\u5b57\u8bb0\u7740\u5462\uff0c\u5e73\u65e5\u8fd8\u5728\u9662\u91cc\u5439\u725b\u3002\u201d",
+    "\u9a6c\u6842\u829d\u4f38\u624b\u60f3\u53bb\u6293\u8d26\u672c\uff1a\u201c\u6b7b\u65e0\u5bf9\u8bc1\u7684\u7834\u672c\u5b50\uff0c\u8c01\u77e5\u9053\u662f\u4e0d\u662f\u778e\u7f16\u7684\uff1f\u201d",
+    "\u5b8b\u536b\u5e73\u4e00\u5df4\u638c\u6309\u4f4f\u8d26\u672c\uff1a\u201c\u6d3e\u51fa\u6240\u6237\u7c4d\u79d1\u6709\u4e8c\u53d4\u7684\u7b14\u8ff9\u5b58\u6863\uff0c\u4e00\u67e5\u4fbf\u77e5\u3002\u201d",
+    "\u8d75\u5927\u5988\u628a\u7ea2\u7b8d\u5f80\u5916\u634b\u4e86\u634b\uff1a\u201c\u5165\u5ba4\u64ac\u9501\u591f\u5f97\u4e0a\u62d8\u7559\uff0c\u6863\u6848\u80cc\u9ed1\u70b9\u522b\u60f3\u8fdb\u5382\u3002\u201d",
+    "\u9a6c\u6842\u829d\u7838\u4e0b\u4e94\u5757\u94b1\uff1a\u201c\u522b\u53bb\u6d3e\u51fa\u6240\uff0c\u81ea\u5bb6\u5802\u5144\u5f1f\u95f9\u7740\u73a9\u7684\u3002\u201d",
+    "\u5b8b\u536b\u5e73\u6536\u8d77\u949e\u7968\uff1a\u201c\u518d\u8e0f\u8fdb\u897f\u53a2\u623f\u534a\u6b65\uff0c\u8fde\u8001\u8d26\u672c\u4e00\u5757\u4ea4\u4fdd\u536b\u79d1\u3002\u201d",
+  ].join("\n\n");
+  const aaaaAudit = auditChapterText(aaaaProse, {
+    genre: "urban-realism",
+    aigcGuard: true,
+    skipLengthGate: true,
+  });
+  assert.ok(
+    aaaaAudit.aigcReport.windows.some((w) => w.reasons.includes("action_colon_wall"))
+  );
+
+  // (d) CLI 重复传入多个 --pair 参数时全部保留而不被最后一个覆盖
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "inkbone-multipair-"));
+  try {
+    fs.writeFileSync(
+      path.join(tmpDir, "ch1.md"),
+      "# C1\n\nAlpha met Beta at dawn.\n",
+      "utf8"
+    );
+    const cliOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          cliPath,
+          "rename",
+          tmpDir,
+          "--pair",
+          "Alpha=Gamma",
+          "--pair",
+          "Beta=Delta",
+          "--dry-run",
+        ],
+        { encoding: "utf8" }
+      )
+    );
+    assert.equal(cliOut.pairs.length, 2);
+    assert.equal(cliOut.totalReplacements, 2);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

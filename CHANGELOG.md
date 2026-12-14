@@ -1,5 +1,48 @@
 # Changelog
 
+## 3.0.0 — 2026-12
+
+### 重大架构升级：说书人母语口述生成、双轨日更黄金快车道、五路盲审会诊团与双阈值窗口级锁绿引擎（完全向后兼容 v2.x）
+- **三层母语口述节奏锚点体系：题材主锚点 + 按幕 4 场景态微锚点 + 原书活体声纹 `Self-Anchor`（`configs/cadence-anchors.json` + `packet --with-anchor [--self-anchor]`）**：
+  - 为全部 9 个主类题材与 6 个买量子流派内置 100% 原创、无单书专名绑定的 220–280 字真人说书口述节奏引子；
+  - 新增顶层 `sceneModes` **4 场景态 80–115 字微切片**（`clash_banter` 当面顶牛交锋、`solo_suspense` 孤行静场悬疑、`kinetic_craft_combat` 高烈度死斗与跳帧手艺、`formal_court` 庙堂礼法机锋），并导出 `resolveSceneModeAnchors` / `resolveSceneModeAnchorsFromConfig`，专门治愈大模型写过 2,000 字进入中后段动作或独处幕时锚点效应衰减、滑回“先……再……随后……”SOP 工序说明书的顽疾；
+  - `boundary-compiler` 新增 `extractSelfAnchorsFromProse`（接入 CLI `packet --self-anchor <file|dir>` 与 MCP `inkbone_packet` 的 `selfAnchorPaths` / `selfAnchorTexts`）：零额外 LLM 调用，自动从本书前文或代表好章中按 3–4 自然段（120–240 汉字）滑窗抽取**零未解锁剧透词、零单轮 `>=65` 字长说明书引号、零连续 `NNN` 静态墙且句长起伏鲜明**的原书活体声纹切片（最多 2 段：`dialogue_turn` 与 `kinetic_or_solo`），并在台账历史 `coreSummary > 90` 字时自动注入 `styleDriftWarning` 防书面梗概扩写漂移。
+- **跨题材场景弹性分流与“引号皮说明书”实证探针（`01` / `02` / `03` / `09` / `10` v3.0 + `aigc-guard` 纯确定性结构门控）**：
+  - 解除对古典仙侠死斗、规则怪谈/民俗孤行夜探、废土独狼与朝堂奏对等题材的“一刀切强制凑人聊天”过拟合束缚，确立按场景态弹性分流：多人戏把背景藏进当面抢白与打断，独行/死斗戏允许零对白但严禁站桩背履历，必须靠限知感官异变与砍半工序跳帧推进；
+  - 新增多轮受控真值校准的高区分度确定性结构探针，并将 `aigc-guard` 彻底去伪概率化为 100% 确定性结构病灶布尔门控（废除无跨书预测力的线性伪概率公式）：
+    1. `SOLO_OPENING_BACKSTORY_DUMP`（`opening_solo_dump`）与 `STATIC_RETROSPECT_LUMP`（`static_retrospect_lump`）：拦截开篇独角戏背设定及任意位置连续 `>= 3` 段（`>= 220` 汉字）纯叙述静态灵堂/箱屉盘点+触物追忆团块（孤狼高危受阻动作冷开篇自动豁免）；
+    2. `REBIRTH_SYNOPSIS_DECLARATION` 与 `trope_awakening_synopsis`：拦截开篇睁眼发怔背履历四件套、无“睁眼”全知旁白前世几十年履历宣言及“那场噩梦+梦里头家产名额让人哄走”预知梦换皮梗概；
+    3. `DIALOGUE_BUREAUCRATIC_LEAK` 与 `EXPOSITORY_MONOLOGUE_QUOTE`：精准拦截日常引号对白内红头文件号/表头演讲（`historical-court` 默认豁免）及单轮 `>= 75` 汉字堆砌书面因果/量化指标的“披引号皮说明书”；
+    4. `DOCUMENT_OCR_READOUT`、`CHARACTER_CARD_TAGGING`、`STAGE_PREAMBLE_DOMINANCE`、`SPLIT_CONTRAST_SKELETON`、`SOLO_CLUE_MUTTER` 与 `cinematic_trailer_framing`：同源拦截单据名片逐栏扫描播报、限知视角年龄人物卡贴牌、零裸对白的舞台动作冒号垄断、句号硬劈悬疑对比、独处念线索词配生理惊悚词及电影预告片风声车灯转场；
+    5. `lexical_echo_starvation`（`mattr200` + `bigramEcho120`）：识别每句伴随微距道具特写导致的 200 字同义替换过载与局部双字词复现饥饿。
+  - `resources/bad_vs_good_cases.md` 扩充至 16 组对照（新增案例十三至案例十六）。
+- **日更 3 步黄金快车道与零 Token 半自动结算草案生成器（`draft-settle` / `inkbone_draft_settle` + 双轨工作流）**：
+  - 在 `ledger-manager` 新增 `draftChapterSettlement` 与 `draftSettlementFromFile`（接入 CLI `inkbone draft-settle` 与第 18 个 MCP 工具 `inkbone_draft_settle`，对空章与非法章号严格 Fail-Closed）：自动统计纯净正文有效汉字数 `hanCount`、按首次出现序扫描活跃角色与重唤醒休眠角色（`reawakenedHint` 合账时自动净化剥离）、汇总已封卷种子与前序流水预填每项资源的精确期初余额（`before/after, delta=0`）、提示到期或正文命中的 `foreshadowingCandidates`，并预置 `summaryMaxHan: 60` 硬约束阻断 300 字公文长梗概；
+  - 在 `SKILL.md` 与中英 `README` 正式确立**【日常日更 3 步黄金快车道（单章仅 2 次 LLM 调用，零断账）】vs【黄金三章 / 核心高潮重装精修道】**双轨标准工作流。
+- **五路独立盲审会诊编排与去重合单引擎（`council-pack` / `council-merge` + `prompts/10-reader-council.md`）**：
+  - 新增纯内存 `src/core/council-orchestrator.mjs` 与 `src/council-orchestrator.mjs`，内置 5 个正交盲审角色契约（`veteran_bookworm`、`era_craft_factchecker`、`mother_tongue_editor`、`buyout_signing_chief`、`cold_first_reader`）；
+  - `mergeCouncilBallots` 自动执行原文逐字引文防幻觉核验（幻觉引文与“加五感/形容词”八股评语直接剔除，语义级引文误报支持降级保留），按重叠行聚类输出 `P0 / P1 / P2` 分级《会诊手术单》。
+- **双阈值字节级锁绿、临界窄岛吞并与窗口级补丁无损回拼（`lock-green` + `verify-rewrite --locked-lines`）**：
+  - 新增纯内存 `src/core/green-lock-planner.mjs` 与 `src/green-lock-planner.mjs`：兼容 API 自动模式与免 API 网页报告模式（默认 `--max-drift 0.03` Fail-Closed 对齐门禁）；引入 `--lock-threshold`（默认 `0.38`）稳态深绿锁与 `--min-island`（默认 `450` 字）临界浅绿窄岛自动吞并重铸机制；
+  - 新增 `<<<WINDOW k: Lstart-Lend>>>` 局部窗口补丁协议与 `--apply-patch` / `--patch-out` 字节级无损回拼引擎，彻底消灭大模型全章输出引发的锁绿区越界误改，配合 `verify-rewrite --locked-lines`（`LOCKED_GREEN_SPAN_MUTATED`）双重兜底。
+- **CLI、MCP、文档与跨端同步升级至 `3.0.0`**：
+  - CLI 扩充至 **36 条命令**；MCP Server 升级至 **18 Tools + 11 Prompts + 11 Resources**；VS Code 扩展、Browser Playground 与随包 Skill 全面同步至 `3.0.0`。
+
+## 2.3.2 (Pre-3.0 Foundation) — 深层去 AI 味与文风质感升级
+
+### 新增与改进（源自全绿人类名家语料与橙区稿跨书对比实证）
+- **台账级“反 AI 样板戏脸谱起名”预警（`CLICHE_ARCHETYPE_CHARACTER_NAME`）**：
+  - `configs/zh-linguistics.json` 新增 `clicheArchetypeNames`，`validateLedger`（CLI `check-ledger` / MCP `inkbone_check_ledger` / 在线试跑台同源生效）在 Stage 0 建账阶段自动预警刻板标签名（如`耀祖/招娣/翠花/富贵/如烟/傲天`）与高频默认名扎堆，引导作者用 `inkbone rename` 换用贴合地域辈分的鲜活真名（支持 `allowArchetypeNames: true` 显式豁免）。
+- **群像戏“点名册式主语轮换”连击拦截（`actor_rollcall` in `continuity`）**：
+  - 修补 `scanSubjectContinuity` 此前仅统计单主角连击而放行“甲做X → 乙做Y → 丙做Z → 丁做W”轮换全名顶格起头的盲区；连续 `>= 5` 段以任意角色名顶格起头时触发 `opening_pattern_streak (actor_rollcall)` 提示，引导穿插器物动静切镜与先动作后主语。
+- **心理算盘“喂饭旁白”修辞拦截（`rhet_motivation_spoonfeed`）**：
+  - `rhetoricalRules` 新增对叙述层高频替配角直白解说算计动机的拦截（如`正愁……没法下台`、`还指望看见……出丑/消息`、`憋了一早上的浊气总算吐了出来`、`再也没了……的威风/派头`、`心里头犯起了嘀咕`），要求删掉喂饭解说、留三分白给读者品味举止反差。
+- **收紧 `AAAA` 动作冒号乒乓墙并新增“匀速中长句滑梯”监测（`aigc-guard`）**：
+  - `action_colon_wall` 滑窗门槛由连续 6 段收紧至连续 `>= 4` 段（或窗内占比 `>= 75%`），默认全章同构连击由 8 段收紧至 5 段；新增 `midband_sentence_glide` 识别全窗挤在 24–50 字匀速带且零 `<= 12` 字短切气口的温吞淀粉句群。
+- **提示词与正反例弹药库升级 + CLI 多 `--pair` 累加修复**：
+  - 升级 `prompts/00-style-architect.md`、`02-paratactic-renderer.md`、`09-human-ear-reviewer.md` 并扩充 `resources/bad_vs_good_cases.md` 至 12 组对照（新增案例十一「去心理算盘喂饭腔与冷切留白」、案例十二「破除点名册主语轮换与 `AAAA` 乒乓墙」）；
+  - 修复 CLI `parseFlags` 在重复传入多个 `--pair A=B --pair C=D` 时仅保留末项的问题。
+
 ## 2.3.1 — 2026-12
 
 ### 实测校准补丁与缺陷修复（源自黄金三章盲测与朱雀 A/B 对照复盘 · 完全向后兼容 v2.3.0）

@@ -19,6 +19,7 @@ const CONFIG_FILES = [
   "configs/messages.json",
   "configs/zh-traditional.json",
   "configs/platforms.json",
+  "configs/cadence-anchors.json",
 ];
 
 // 列出目录下所有文件名（按字典序）

@@ -26,7 +26,8 @@ function containsAny(text, tokens) {
 
 // 从台账收集人物名与主角名（含别名字段）
 export function collectCharacterNames(ledger, extraNames = []) {
-  const names = [...(ledger?.characterNames || []), ...extraNames];
+  const safeExtra = Array.isArray(extraNames) ? extraNames : [];
+  const names = [...(ledger?.characterNames || []), ...safeExtra];
   const protagonist = new Set();
   const p = ledger?.protagonist;
   if (p && typeof p === "object") {
@@ -83,6 +84,7 @@ export function scanSubjectContinuity(paragraphs, lingConfig, options = {}) {
   };
   const sentenceSplitter = new RegExp(`(?<=[${sc.sentenceEndChars || "。！？!?…"}])`, "u");
   const maxSame = sc.maxSameOpening || 3;
+  const maxRollCall = sc.maxActorRollCall || 5;
   const streakKinds = new Set(sc.streakKinds || ["delayed", "subjectless", "protagonist"]);
 
   let prevActor = null;
@@ -91,6 +93,10 @@ export function scanSubjectContinuity(paragraphs, lingConfig, options = {}) {
   const maxActorClause = sc.maxActorClauseIndex ?? 2;
   let streakKind = null;
   let streakLines = [];
+  // 独立追踪“点名册式主语轮换”（连续多段均以不同角色名顶格起头，哪怕未触发单主角三连击）
+  let rollCallLines = [];
+  let rollCallActors = new Set();
+
   const flushStreak = () => {
     if (streakKind && streakLines.length >= maxSame) {
       result.openingStreaks.push({
@@ -101,6 +107,19 @@ export function scanSubjectContinuity(paragraphs, lingConfig, options = {}) {
         samples: streakLines.slice(0, 3).map((s) => s.preview),
       });
     }
+  };
+  const flushRollCall = () => {
+    if (rollCallLines.length >= maxRollCall && rollCallActors.size >= 2) {
+      result.openingStreaks.push({
+        kind: "actor_rollcall",
+        startLine: rollCallLines[0].line,
+        endLine: rollCallLines[rollCallLines.length - 1].line,
+        streak: rollCallLines.length,
+        samples: rollCallLines.slice(0, 3).map((s) => s.preview),
+      });
+    }
+    rollCallLines = [];
+    rollCallActors = new Set();
   };
 
   paragraphs.forEach((para, paraIdx) => {
@@ -121,6 +140,12 @@ export function scanSubjectContinuity(paragraphs, lingConfig, options = {}) {
       const cls = classifySentence(sentence, ctx);
       if (idx === 0) {
         // 起头方式连击：只统计每段第一句
+        if (cls.kind === "name") {
+          rollCallLines.push({ line: para.line, preview: sentence.slice(0, 24) });
+          rollCallActors.add(cls.actor);
+        } else {
+          flushRollCall();
+        }
         let kind = cls.kind;
         if (kind === "name") kind = protagonistNames.has(cls.actor) ? "protagonist" : "other";
         if (streakKinds.has(kind) && kind === streakKind) {
@@ -154,5 +179,6 @@ export function scanSubjectContinuity(paragraphs, lingConfig, options = {}) {
     if (hasDialogue) prevActor = null;
   });
   flushStreak();
+  flushRollCall();
   return result;
 }

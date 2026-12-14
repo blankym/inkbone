@@ -12,9 +12,16 @@ import {
   resolveSubgenreFromConfig,
   splitGenreSubgenreSpec,
   resolvePresetFromConfig,
+  resolveCadenceAnchorFromConfig,
+  resolveSceneModeAnchorsFromConfig,
 } from "./core/config-compiler.mjs";
 
-export { compileProjectRules, splitGenreSubgenreSpec };
+export {
+  compileProjectRules,
+  splitGenreSubgenreSpec,
+  resolveCadenceAnchorFromConfig,
+  resolveSceneModeAnchorsFromConfig,
+};
 
 // 解析内置配置文件所在目录路径
 const currentFile = fileURLToPath(import.meta.url);
@@ -27,6 +34,10 @@ const defaultSubgenresPath = path.resolve(rootDir, "configs/subgenres.json");
 const defaultMessagesPath = path.resolve(rootDir, "configs/messages.json");
 const defaultTraditionalPath = path.resolve(rootDir, "configs/zh-traditional.json");
 const defaultPlatformsPath = path.resolve(rootDir, "configs/platforms.json");
+const defaultCadenceAnchorsPath = path.resolve(
+  rootDir,
+  "configs/cadence-anchors.json"
+);
 
 let cachedLinguistics = null;
 let cachedPresets = null;
@@ -36,6 +47,7 @@ let cachedSeverity = null;
 let cachedMessages = null;
 let cachedTraditional = null;
 let cachedPlatforms = null;
+let cachedCadenceAnchors = null;
 
 // 加载并缓存中文计算语言学配置与预编译正则表达式
 export function loadLinguisticsConfig(customPath = null) {
@@ -172,6 +184,42 @@ export function loadPlatformsConfig(customPath = null) {
 // 根据预设名称解析对应的阈值配置对象
 export function resolvePreset(presetName, customPath = null) {
   return resolvePresetFromConfig(loadPresetsConfig(customPath), presetName);
+}
+
+// 加载并缓存原创母语口述节奏锚点库配置
+export function loadCadenceAnchorsConfig(customPath = null) {
+  if (!customPath && cachedCadenceAnchors) {
+    return cachedCadenceAnchors;
+  }
+  const targetPath = customPath
+    ? path.resolve(customPath)
+    : defaultCadenceAnchorsPath;
+  if (!fs.existsSync(targetPath)) {
+    return { defaultGenre: "general-clean", genres: {}, subgenres: {}, sceneModes: {} };
+  }
+  const parsed = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+  if (!customPath) {
+    cachedCadenceAnchors = parsed;
+  }
+  return parsed;
+}
+
+// 按题材与子流派解析对应的母语口述节奏示范锚点
+export function resolveCadenceAnchor(
+  genreName = null,
+  subgenreName = null,
+  customPath = null
+) {
+  return resolveCadenceAnchorFromConfig(
+    loadCadenceAnchorsConfig(customPath),
+    genreName,
+    subgenreName
+  );
+}
+
+// 解析内置或指定锚点库中的按幕 4 场景态微锚点集合
+export function resolveSceneModeAnchors(customPath = null) {
+  return resolveSceneModeAnchorsFromConfig(loadCadenceAnchorsConfig(customPath));
 }
 
 const PROJECT_CONFIG_NAME = "novel.json";

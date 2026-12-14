@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js >= 18 (zero third-party dependencies)
 metadata:
   author: blankym
-  version: "2.3.1"
+  version: "3.0.0"
   repository: https://github.com/blankym/inkbone
 ---
 
@@ -17,7 +17,7 @@ metadata:
 
 - **路径约定**：本文件所在的目录记作 `SKILL_DIR`。下文所有 `$SKILL_DIR/...` 路径都相对这个目录，不相对小说项目目录。
 - **优先调用顺序**：
-  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 14 个结构化工具（含 `inkbone_rename`、`inkbone_verify_rewrite`、`inkbone_seal_volume`、`inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、10 个 MCP Prompts（含 `inkbone/signing-editor` 买量主编审读与 `inkbone/human-ear-reviewer` 盲审去 AI 腔审校）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
+  1. 若当前宿主已挂载 **InkBone MCP Server**（`inkbone mcp`），可直接调用 18 个结构化工具（含 `inkbone_draft_settle`、`inkbone_council_pack`、`inkbone_council_merge`、`inkbone_lock_green`、`inkbone_rename`、`inkbone_verify_rewrite`、`inkbone_seal_volume`、`inkbone_signing_check`、`inkbone_aigc_check`、`inkbone_style_profile`、`inkbone_export`）、11 个 MCP Prompts（含 `inkbone/reader-council` 五路独立盲审会诊团、`inkbone/signing-editor` 买量主编审读与 `inkbone/human-ear-reviewer` 盲审去 AI 腔审校）与 11 份剧本卡/微技法只读 Resources（`inkbone://playbooks/<genre>`）；
   2. 若已全局安装（`npm install -g inkbone`），直接执行 `inkbone <command>`（跨 Windows / macOS / Linux 免配路径）；
   3. 否则通过节点运行本地随包 CLI：
      - macOS / Linux：`SKILL_DIR=/path/to/skills/inkbone`，执行 `node "$SKILL_DIR/bin/inkbone.mjs" <command>`
@@ -29,10 +29,14 @@ metadata:
 
 ## 文件索引
 
-- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 32 条命令，`--version` 查看版本）。
+- 命令行工具：`node "$SKILL_DIR/bin/inkbone.mjs"`（`--help` 列出高频日常命令，`--help-all` 列出全部 36 条命令，`--version` 查看版本）。
 - 常用新能力速查：
+  - **三层母语口述节奏锚点注入（题材主锚点 + 按幕 4 场景态微锚点 + 本书原书活体声纹 `Self-Anchor`）**：写前运行 `packet --ledger <ledger.json> --chapter <N> [--prev <上一章.md>] --with-anchor [--self-anchor <已定稿好章.md|目录>] [--genre <id> --subgenre <id>]`，自动从 `$SKILL_DIR/configs/cadence-anchors.json` 挂载题材主锚点与 4 个按幕场景态微切片（`clash_banter` 当面顶牛、`solo_suspense` 孤行静场悬疑、`kinetic_craft_combat` 死斗跳帧手艺、`formal_court` 庙堂礼法机锋），并从前文自动滑窗抽取零剧透、零长说明书引号的原书好段（`selfAnchors`），零额外 LLM 调用破除 2,000 字后的中后段 SOP 说明书衰减。
+  - **零 Token 半自动写后结算草案生成器（防手算期初余额错乱与公文长梗概）**：单章定稿后先跑 `draft-settle <chapter.md> --ledger <ledger.json> [--out <patch.json>]`（或 MCP `inkbone_draft_settle`），瞬时统计精确有效汉字数、按首次出现序识别出场角色与重唤醒休眠角色、自动从台账带出每项资源的精确期初余额（`before/after, delta=0`）并标记到期/命中伏笔候选，同时预置 `summaryMaxHan: 60` 硬约束，作者或模型仅需补填一句 `<=60` 字大白话摘要与实际变动值即可直接交由 `settle` 合账。
+  - **五路独立盲审会诊团与防幻觉分级合单**：写完黄金三章或核心大章后按需运行 `council-pack <chapter.md> [--genre <id>] [--out <dir>]` 生成 5 个正交盲审视角（`veteran_bookworm`、`era_craft_factchecker`、`mother_tongue_editor`、`buyout_signing_chief`、`cold_first_reader`）的独立任务包，产票后运行 `council-merge <chapter.md> <ballot1.json>... [--out <plan.md>]`，自动执行逐字引文防幻觉核验并按重叠行聚类输出 `P0 / P1 / P2` 分级《会诊手术单》。
+  - **双阈值字节级锁绿、临界窄岛吞并与窗口级补丁无损回拼**：需要机审收尾破绿时，运行 `lock-green <chapter.md> [--segments "1139:0.6156,307:0.4487,2722:0.1549" | --report-file <粘贴的网页分段表.txt>]`：默认锁死 `<0.38` 稳态深绿区、自动吞并夹在橙区之间 `<450` 字的脆弱临界窄岛，并输出仅含待改窗口上下文的手术指令；改稿端只需输出 `<<<WINDOW k: Lstart-Lend>>>` 局部补丁，再运行 `lock-green <chapter.md> --segments "..." --apply-patch <patch.md> --patch-out <merged.md>` 字节级无损回拼，配合 `verify-rewrite --locked-lines "<spec>"` 确保深绿好段一字未动！
   - **全书跨载体安全改名与账实同步**：`rename <小说目录> (--from <旧名> --to <新名> | --pair <旧=新>... | --map <map.json>) [--dry-run] [--no-deprecated] [--force]`，一次性原子更新 `novel.json`、`ledger.json`（含角色快照键与资源键）、`_settlements/*.json`、白名单与章节正文，内置单汉字误伤与同名角色撞车拦截（先 `--dry-run` 预演再落盘）。
-  - **局部改稿“防误删与防越界”差分守卫**：在 `03-targeted-rewriter` 改完单章后运行 `verify-rewrite <改前.md> <改后.md> [--lines <3,7> | --targets <audit.json>] [--ledger <ledger.json> --chapter <N>]`，硬阻断“其余同原文”偷懒省略、必达锚点与原稿已有伏笔道具误删、字数断崖坍缩及非目标段落越界重写。
+  - **局部改稿“防误删、防越界与字节级锁绿”差分守卫**：在 `03-targeted-rewriter` 改完单章后运行 `verify-rewrite <改前.md> <改后.md> [--lines <3,7> | --targets <audit.json>] [--locked-lines <21-31,55-121>] [--ledger <ledger.json> --chapter <N>]`，硬阻断锁死绿区被误改、“其余同原文”偷懒省略、必达锚点与原稿已有伏笔道具误删、字数断崖坍缩及非目标段落越界重写。
   - **百万字长篇分卷封账与休眠龙套归档**：每卷完结后运行 `seal-volume --ledger <ledger.json> --volume <卷号> --to <末章> [--from <首章>] [--title <卷名>] [--dry-run]`，把完结卷章节压缩为脱敏卷摘要、自动休眠长期未出场的边缘龙套（后续 `settle` 重出场自动唤醒），同时保留阵亡防诈尸名单与跨卷资源余额核对种子。
   - **二级买量子流派与时代断代词表**：运行 `subgenres` 查看内置的 6 个高频买量子流派（`era-1980s` 年代重生断代、`folklore-weird` 规则怪谈、`martial-sequence` 高武灾变、`boudoir-intrigue` 古言宅斗、`urban-tycoon` 都市神豪、`infinite-dungeon` 无限副本），可在 `init` / `audit` / `doctor` 传 `--subgenre <id>` 或 `--genre urban-realism:era-1980s`。
   - **七猫/番茄商业买量签约审稿尺与黄金三章跨章联检（防 1 号模板秒拒）**：`signing-check <第1章或黄金三章目录> [--blurb <简介.md>] [--json]`，或在 `audit` / `rewrite-prompt` 加 `--signing-guard`，配合 `$SKILL_DIR/prompts/08-signing-editor.md` 模拟买量主编 45 秒初审（专抓前 220 字慢热无危机、前 500 字家长里短伪冲突、金手指开局全剧透泄底、跨章假断章泄气、连憋两章零反杀及简介卖点未兑现；报警清零即可，不要把分数写进节拍表当写作目标）
@@ -58,7 +62,8 @@ metadata:
   - 逻辑审读：`$SKILL_DIR/prompts/04-evidence-reviewer.md`
   - 读者模拟（零背景新读者和老读者两种视角）：`$SKILL_DIR/prompts/05-reader-simulator.md`
   - 商业买量主编 45 秒拒签模拟（投七猫/番茄首章时可选参考）：`$SKILL_DIR/prompts/08-signing-editor.md`
-  - 盲审编辑去 AI 腔语义审校（抓知情人互背常识、微动作乒乓墙、木桩反派与无效修饰垫话）：`$SKILL_DIR/prompts/09-human-ear-reviewer.md`
+  - 盲审编辑去 AI 腔语义审校（抓开篇独角戏背履历、台词公文腔、微距道具走秀、知情人互背常识与微动作乒乓墙）：`$SKILL_DIR/prompts/09-human-ear-reviewer.md`
+  - 五路独立盲审会诊团（老书虫 + 考据派 + 母语编辑 + 买量主编 + 零背景新读者并行盲审）：`$SKILL_DIR/prompts/10-reader-council.md`
   - 给已有书稿建台账：`$SKILL_DIR/prompts/06-ledger-importer.md`
   - 写后结算与台账增量合账：`$SKILL_DIR/prompts/07-chapter-settler.md`
 - 参考资料（用到时再读，不必一开始全读）：
@@ -100,15 +105,28 @@ metadata:
 2. 只读 `$SKILL_DIR/prompts/03-targeted-rewriter.md`，对照报告行号局部砍水话、换套词、校对主语和对话标点，不动原本通顺的段落。
 3. 改完复跑一遍 `audit` 确认 `error` 为 0、主要警告清干净即可交付；只有作者进一步想连载扩展或接管整本书时，再补 `init` 或 `import-ledger`。
 
-## 写新书或新章节
+## 写新书或新章节（双轨标准工作流）
 
-1. **定语体**（`00-style-architect.md`）：读作者的创意或总纲，根据时代背景、主角出身和职业、世界的权力规则选定题材包，生成项目目录里的 `novel.json`、`ledger.json` 和本书的语体合同。骨架可以用 `node "$SKILL_DIR/bin/inkbone.mjs" init <dir> --genre <id> --title <书名>` 生成。
-2. **排节拍**（`01-beat-planner.md`，写完停下等确认）：
-   - 先运行 `node "$SKILL_DIR/bin/inkbone.mjs" packet --ledger <ledger.json> --chapter <N> [--prev <上一章.md>] [--active-characters <角色1,角色2>]`，得到写这一章用的上下文。台账 `knowledgeLedger` 里还没到 `revealChapter` 的真相（`fullTruth`）会被隐去，已完结伏笔自动过滤，到期伏笔会在 `dueForeshadowing` 提醒。
-   - 按 `01-beat-planner.md` 输出信息分配表和分幕节拍表，需要时参考 `$SKILL_DIR/resources/micro_techniques.md` 和对应题材的手册。等级、数值、能力第一次出现时，要在它第一次影响局势的地方交代差距有多大、暴露了会怎样。人物发火、催促、动手之前，要先有让他这样做的原因。对话标出从哪里切入、在哪里收住。节拍表里不要写成段的正文。
-3. **写正文**（`02-paratactic-renderer.md`）：守住本书的语域，从上一章结尾的状态直接往下写，不照抄细纲原句，核对人数、件数、时间先后，不写寒暄水话。不要连续 3 段用同一种方式起头；省略主语之前，确认上一句的主语是同一个人。
-4. **检查和审读**：按下面的“定稿前的检查”执行。
-5. **写后结算（`07-chapter-settler.md`）**：单章定稿后，把本章新发生的摘要、角色位置/伤势/消耗品变化与伏笔状态跃迁写成增量 JSON，用 `settle` 无损合入 `ledger.json` 并跑 `check-ledger` 复核，确保台账与正文同步再开下一章。
+首次开书先按 `00-style-architect.md` 定语体合同，并用 `node "$SKILL_DIR/bin/inkbone.mjs" init <dir> --genre <id> [--subgenre <id>] --title <书名>` 生成 `novel.json` 与 `ledger.json`。进入连载后，按章节权重自动分流为**两条标准轨道**（避免把日常平推章拖入过重管线）：
+
+### 轨道 A · 日常日更 3 步黄金快车道（常规连载章默认，单章仅 2 次 LLM 调用，零断账）
+
+1. **取包与轻节拍（0 Token 脚本 + 确认大纲）**：
+   - 运行 `node "$SKILL_DIR/bin/inkbone.mjs" packet --ledger <ledger.json> --chapter <N> --prev <上一章.md> --with-anchor [--self-anchor <本书代表好章.md>]`，一次性拿到脱敏台账、到期伏笔提醒、题材主锚点、按幕 4 场景态微锚点（`sceneModeAnchors`）与本书原书活体声纹（`selfAnchors`）。
+   - 若作者已给出明确单章细纲，直接核对 3–4 幕场景态标签（`clash_banter` / `solo_suspense` / `kinetic_craft_combat` / `formal_court`）；若尚未排细纲，按 `01-beat-planner.md` 输出精简分幕表并停下等作者确认。
+2. **一次渲染正文（第 1 次 LLM 调用 · `02-paratactic-renderer.md`）**：
+   - 多人交锋幕把背景藏进当面抢白（单轮对白不超 65 字，严禁借角色嘴背超过 75 字的“引号皮说明书”或公文编号）；独行潜入、规则怪谈或死斗手艺幕允许零对白，严格对齐 `solo_suspense` / `kinetic_craft_combat` 微锚点，砍掉 50% 中间常规 SOP 工序，靠手底微涩阻力与跳帧推进。
+3. **硬检 + 半自动结算合账（0 Token 骨架 + 第 2 次轻量补填/微调）**：
+   - 运行 `audit <chN.md> --aigc-guard --format md` 确认 `error = 0`（若有局部告警，按行号微修后即可收工，不强制跑五路盲审）。
+   - 运行 `draft-settle <chN.md> --ledger <ledger.json> --out <chN-patch.json>` 零 Token 生成结算骨架（已自动填好字数、出场角色、精确资源期初余额与到期伏笔候选），补入 `<=60` 汉字的大白话 `coreSummary` 与实际变动增量后，运行 `settle --ledger <ledger.json> --patch <chN-patch.json>` 与 `check-ledger` 闭环。
+
+### 轨道 B · 黄金三章 / 签约首章 / 卷末大高潮重装精修道
+
+涉及商业买量投稿首三章、新卷开篇或全书核心高潮大章时，开启全套精修防线：
+1. **排节拍**（`01-beat-planner.md`）：完整输出信息分配表与分幕节拍表，停下等作者确认（群像/市井开局首幕当面交锋，孤行悬疑/废土独狼开局首幕以限知感官异变与即时物理危机冷启动，严禁站桩背履历）。
+2. **写正文 + 买量与五路盲审会诊**：初稿完成后运行 `signing-check`（前 3 章）以及 `council-pack` / `council-merge`（`10-reader-council.md`），汇总经原文引文防幻觉核验的 `P0 / P1 / P2` 手术单。
+3. **窗口级锁绿局部改稿**（`03-targeted-rewriter.md` + `lock-green` + `verify-rewrite`）：仅针对手术单行号或 `lock-green` 圈出的待改窗口输出 `<<<WINDOW>>>` 局部补丁，用 `lock-green --apply-patch` 字节级回拼并跑 `verify-rewrite --locked-lines` 守住全部深绿好段。
+4. **写后结算**（`07-chapter-settler.md`）：同样先跑 `draft-settle` 生成零算术误差骨架，补填 `<=60` 字精炼摘要与状态增量后 `settle` 入账。
 
 ## 检查和修改已有书稿
 
@@ -149,15 +167,16 @@ metadata:
    node "$SKILL_DIR/bin/inkbone.mjs" review-stats <章节目录>/_reviews
    ```
    存档时会记下正文哈希和模型名。改稿以后重新审读，用 `review-stats` 看跳读点和问题条数是不是真的少了。两次审读用的模型不同时，统计里会标出 `reviewer model changed`，这时条数的变化可能只是换了模型造成的。
-3. **写后合账与健康体检**：
+3. **半自动写后合账与健康体检**：
    ```bash
+   node "$SKILL_DIR/bin/inkbone.mjs" draft-settle <chapter.md> --ledger <ledger.json> --out <chN-settlement.json>
+   # 补填 <=60 汉字的 coreSummary 及本章实际资源/快照/伏笔变动后合入台账：
    node "$SKILL_DIR/bin/inkbone.mjs" settle --ledger <ledger.json> --patch <chN-settlement.json>
    node "$SKILL_DIR/bin/inkbone.mjs" check-ledger <ledger.json> --current <N>
    ```
-4. **AI 检测（可选，放在最后）**：
+4. **AI 检测与字节级锁绿精修（可选，放在最后）**：
    - 本地检查和审读都没问题之前，不调用外部检测。
-   - 定稿后每章最多测一次：`node "$SKILL_DIR/bin/inkbone.mjs" detect <chapter.md>`，结果只做记录。
-   - 不按检测分改稿，也不对单个窗口反复复测：改几十个字，分数就可能差 0.1 以上，反复测量到的主要是噪声。标黄的段落可以当作提示，用读者的眼光再读一遍，确实有问题再为读者改。
+   - 若用户要求通过外部检测（如朱雀网页版或 API），运行 `node "$SKILL_DIR/bin/inkbone.mjs" lock-green <chapter.md> [--segments "<字符数>:<分数>,..." | --report-file <报告.txt>]`：把 `<0.38` 稳态深绿行段做字节级死锁（自动吞并 `<450` 字脆弱窄岛），改稿端仅输出 `<<<WINDOW k: Lstart-Lend>>>` 局部窗口补丁，通过 `lock-green --apply-patch <patch.md> --patch-out <chapter.md>` 无损回拼，最后跑 `verify-rewrite <before.md> <after.md> --locked-lines "<spec>"` 确保深绿正文一字未改。
 
 ## 维护 skill：怎么判断改动有没有用
 

@@ -2,6 +2,132 @@
 import { stripSpokenDialogue } from "./rule-engine.mjs";
 
 const CLOSED_FORESHADOW_STATUSES = new Set(["paid_off", "abandoned"]);
+const CLOSED_CANDIDATE_STATUSES = new Set(["paid_off", "abandoned", "resolved"]);
+const RE_HAN_CHAR_GLOBAL = /\p{Script=Han}/gu;
+const CN_DIGIT_VALUES = {
+  "\u96f6": 0,
+  "\u3007": 0,
+  "\u4e00": 1,
+  "\u4e8c": 2,
+  "\u4e24": 2,
+  "\u4e09": 3,
+  "\u56db": 4,
+  "\u4e94": 5,
+  "\u516d": 6,
+  "\u4e03": 7,
+  "\u516b": 8,
+  "\u4e5d": 9,
+};
+const CN_UNIT_VALUES = {
+  "\u5341": 10,
+  "\u767e": 100,
+  "\u5343": 1000,
+};
+const RE_CHAPTER_HEADING_CN =
+  /^(?:#+\s*)?(?:\u7b2c[0-9\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343]+\u5377[\s_:\-\u2014\uff1a]*)?\u7b2c\s*([0-9\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343]+)\s*[\u7ae0\u8282\u56de\u5e55](?:[\s_:\-\u2014\uff1a\u3000]+(.*))?$/u;
+const RE_CHAPTER_HEADING_EN =
+  /^(?:#+\s*)?Chapter\s+([0-9]+)(?:[\s_:\-\u2014\uff1a]+(.*))?$/iu;
+const RE_FILE_CHAPTER_CN =
+  /^(?:\u7b2c\s*)?([0-9\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343]+)\s*[\u7ae0\u8282\u56de\u5e55]?[_:\-\s\u2014\uff1a]*(.*?)(?:\.(?:md|txt))?$/iu;
+const RE_FILE_CHAPTER_EN =
+  /^ch(?:apter)?[_:\-\s]*([0-9]+)[_:\-\s]*(.*?)(?:\.(?:md|txt))?$/iu;
+
+// 解析阿拉伯数字或中文数词章号（零外部配置依赖，纯内存安全使用）
+function parseChapterNumeralToken(token) {
+  const clean = String(token || "").trim();
+  if (!clean) return null;
+  if (/^[0-9]+$/u.test(clean)) {
+    const num = Number.parseInt(clean, 10);
+    return Number.isFinite(num) ? num : null;
+  }
+  let total = 0;
+  let current = 0;
+  let matchedAny = false;
+  for (const ch of clean) {
+    if (Object.prototype.hasOwnProperty.call(CN_DIGIT_VALUES, ch)) {
+      current = CN_DIGIT_VALUES[ch];
+      matchedAny = true;
+    } else if (Object.prototype.hasOwnProperty.call(CN_UNIT_VALUES, ch)) {
+      const unit = CN_UNIT_VALUES[ch];
+      total += (current === 0 ? 1 : current) * unit;
+      current = 0;
+      matchedAny = true;
+    } else {
+      return null;
+    }
+  }
+  if (!matchedAny) return null;
+  return total + current;
+}
+
+// 从章节正文首部标题行或可选文件名解析章号与标题
+function inferChapterHeaderMeta(chapterText, fileName = "") {
+  const headLines = String(chapterText || "")
+    .split(/\r?\n/u)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  let fallbackMarkdownTitle = "";
+  for (const line of headLines) {
+    const mCn = RE_CHAPTER_HEADING_CN.exec(line);
+    if (mCn) {
+      const num = parseChapterNumeralToken(mCn[1]);
+      if (num !== null) {
+        return {
+          chapterNumber: num,
+          title: String(mCn[2] || "").replace(/^[_:\-\s\u2014\uff1a]+/u, "").trim(),
+        };
+      }
+    }
+    const mEn = RE_CHAPTER_HEADING_EN.exec(line);
+    if (mEn) {
+      const num = parseChapterNumeralToken(mEn[1]);
+      if (num !== null) {
+        return {
+          chapterNumber: num,
+          title: String(mEn[2] || "").replace(/^[_:\-\s\u2014\uff1a]+/u, "").trim(),
+        };
+      }
+    }
+    if (!fallbackMarkdownTitle && line.startsWith("#")) {
+      fallbackMarkdownTitle = line.replace(/^#+\s*/u, "").trim();
+    }
+  }
+
+  const baseName = String(fileName || "")
+    .trim()
+    .split(/[\\/]/u)
+    .pop();
+  if (baseName) {
+    const fEn = RE_FILE_CHAPTER_EN.exec(baseName);
+    if (fEn) {
+      const num = parseChapterNumeralToken(fEn[1]);
+      if (num !== null) {
+        return {
+          chapterNumber: num,
+          title:
+            fallbackMarkdownTitle ||
+            String(fEn[2] || "").replace(/^[_:\-\s\u2014\uff1a]+/u, "").trim(),
+        };
+      }
+    }
+    const fCn = RE_FILE_CHAPTER_CN.exec(baseName);
+    if (fCn) {
+      const num = parseChapterNumeralToken(fCn[1]);
+      if (num !== null) {
+        return {
+          chapterNumber: num,
+          title:
+            fallbackMarkdownTitle ||
+            String(fCn[2] || "").replace(/^[_:\-\s\u2014\uff1a]+/u, "").trim(),
+        };
+      }
+    }
+  }
+
+  return { chapterNumber: null, title: fallbackMarkdownTitle };
+}
 
 // 深度克隆普通 JSON 数据对象，避免就地修改调用方传入的台账
 function cloneJson(value) {
@@ -65,6 +191,46 @@ export function validateLedger(ledger, options = {}) {
   const allNames = Array.from(
     new Set([...(Array.isArray(ledger.characterNames) ? ledger.characterNames : []), ...protagonistNames].filter(Boolean))
   );
+
+  // 0. 核查角色表是否误用高频 AI 样板戏脸谱名（除非 ledger.allowArchetypeNames === true 显式豁免）
+  const archetypeCfg = options.linguisticsConfig?.clicheArchetypeNames;
+  if (archetypeCfg && ledger.allowArchetypeNames !== true && allNames.length > 0) {
+    const stereoSuffixes = Array.isArray(archetypeCfg.stereotypeSuffixes)
+      ? archetypeCfg.stereotypeSuffixes.filter(Boolean)
+      : [];
+    const overusedSet = new Set(
+      Array.isArray(archetypeCfg.overusedFullNames)
+        ? archetypeCfg.overusedFullNames.filter(Boolean)
+        : []
+    );
+    const clusterMin = Number(archetypeCfg.overusedClusterMinHits) || 2;
+    const stereoMatches = [];
+    const overusedMatches = [];
+
+    for (const nm of allNames) {
+      const cleanName = String(nm).trim();
+      if (cleanName.length < 2) continue;
+      if (
+        stereoSuffixes.some(
+          (sfx) => cleanName.length > sfx.length && cleanName.endsWith(sfx)
+        )
+      ) {
+        stereoMatches.push(cleanName);
+      } else if (overusedSet.has(cleanName)) {
+        overusedMatches.push(cleanName);
+      }
+    }
+
+    if (stereoMatches.length > 0 || overusedMatches.length >= clusterMin) {
+      const flagged = Array.from(new Set([...stereoMatches, ...overusedMatches]));
+      issues.push({
+        code: "CLICHE_ARCHETYPE_CHARACTER_NAME",
+        severity: "warning",
+        names: flagged,
+        detail: `Stock AI/melodrama character name(s) [${flagged.join(", ")}] raise template predictability; consider grounded names via 'inkbone rename' (or set allowArchetypeNames: true).`,
+      });
+    }
+  }
 
   // 1. 核查章节号重复、断档与缺失核心摘要
   const seenChapters = new Map();
@@ -482,6 +648,8 @@ export function applyChapterSettlement(ledger, patch) {
         name: delta.name || prevSnap.name || charName,
         lastUpdatedChapter: chapNum,
       };
+      // 剥离半自动结算草稿阶段的瞬态唤醒提示字段，防止落盘污染正式快照
+      delete mergedSnap.reawakenedHint;
       const statusLower = String(mergedSnap.status || "").toLowerCase();
       if (
         ["deceased", "dead", "exited", "killed"].includes(statusLower) &&
@@ -627,6 +795,310 @@ export function applyChapterSettlement(ledger, patch) {
   }
 
   return { ledger: next, diff };
+}
+
+// 零 Token 半自动单章写后结算草案生成器：自动扫描有效字数、出场角色、休眠唤醒、精确期初资源余额与到期伏笔候选
+export function draftChapterSettlement(chapterText, ledger = {}, options = {}) {
+  if (typeof chapterText !== "string" || !chapterText.trim()) {
+    throw new Error("Non-empty chapterText is required for draftChapterSettlement.");
+  }
+  if (!ledger || typeof ledger !== "object" || Array.isArray(ledger)) {
+    throw new Error("Valid ledger object is required for draftChapterSettlement.");
+  }
+  if (options.chapterNumber !== undefined && options.chapterNumber !== null) {
+    const explicitNum = Number(options.chapterNumber);
+    if (!Number.isInteger(explicitNum) || explicitNum < 1) {
+      throw new Error(
+        `draftChapterSettlement requires a positive integer chapterNumber (received ${options.chapterNumber}).`
+      );
+    }
+  }
+
+  // 提取去除 Markdown 标题行、水平分隔线与成对星号后的纯净正文，并统计有效汉字数
+  const rawLines = chapterText.split(/\r?\n/u);
+  const bodyLines = [];
+  for (const line of rawLines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#")) continue;
+    if (/^(?:---|\*\*\*|___)\s*$/u.test(trimmed)) continue;
+    bodyLines.push(trimmed.replace(/\*\*([^*]+)\*\*/gu, "$1"));
+  }
+  const cleanBody = bodyLines.join("\n");
+  const hanMatches = cleanBody.match(RE_HAN_CHAR_GLOBAL);
+  const hanCount = hanMatches ? hanMatches.length : 0;
+  if (hanCount === 0) {
+    throw new Error(
+      "Chapter prose contains zero Chinese body characters; refusing to draft empty settlement."
+    );
+  }
+
+  // 解析章节号与标题：显式参数 > 正文首行标题 > 文件名 > 台账最大章号 + 1
+  const inferred = inferChapterHeaderMeta(chapterText, options.fileName || "");
+  let chapterNumber =
+    options.chapterNumber !== undefined && options.chapterNumber !== null
+      ? Number(options.chapterNumber)
+      : inferred.chapterNumber;
+  if (chapterNumber !== null && (!Number.isInteger(chapterNumber) || chapterNumber < 1)) {
+    throw new Error(
+      `Resolved chapterNumber (${chapterNumber}) must be a positive integer >= 1.`
+    );
+  }
+  const existingChapters = Array.isArray(ledger.chapters) ? ledger.chapters : [];
+  if (chapterNumber === null) {
+    let maxExisting = 0;
+    for (const ch of existingChapters) {
+      const n = Number(ch?.chapterNumber);
+      if (Number.isInteger(n) && n > maxExisting) {
+        maxExisting = n;
+      }
+    }
+    chapterNumber = maxExisting + 1;
+  }
+
+  const existingChapterSpec =
+    existingChapters.find((ch) => Number(ch?.chapterNumber) === chapterNumber) || null;
+  const resolvedTitle =
+    typeof options.title === "string" && options.title.trim()
+      ? options.title.trim()
+      : inferred.title || String(existingChapterSpec?.title || "").trim();
+
+  // 汇总已知角色名池（合并主角、characterNames、活跃角色快照与分卷休眠角色快照）
+  const activeSnapMap = new Map();
+  if (
+    ledger.characterSnapshots &&
+    typeof ledger.characterSnapshots === "object" &&
+    !Array.isArray(ledger.characterSnapshots)
+  ) {
+    for (const [key, snap] of Object.entries(ledger.characterSnapshots)) {
+      if (!snap || typeof snap !== "object") continue;
+      const cleanKey = String(key).trim();
+      const cleanName = String(snap.name || key).trim();
+      if (cleanKey) activeSnapMap.set(cleanKey, snap);
+      if (cleanName && !activeSnapMap.has(cleanName)) activeSnapMap.set(cleanName, snap);
+    }
+  }
+
+  const dormantSnapMap = new Map();
+  if (
+    ledger.dormantCharacterSnapshots &&
+    typeof ledger.dormantCharacterSnapshots === "object" &&
+    !Array.isArray(ledger.dormantCharacterSnapshots)
+  ) {
+    for (const [key, snap] of Object.entries(ledger.dormantCharacterSnapshots)) {
+      if (!snap || typeof snap !== "object") continue;
+      const cleanKey = String(key).trim();
+      const cleanName = String(snap.name || key).trim();
+      if (cleanKey) dormantSnapMap.set(cleanKey, snap);
+      if (cleanName && !dormantSnapMap.has(cleanName)) dormantSnapMap.set(cleanName, snap);
+    }
+  }
+
+  const candidateNameSet = new Set([
+    ...extractProtagonistNames(ledger),
+    ...(Array.isArray(ledger.characterNames) ? ledger.characterNames : []),
+    ...activeSnapMap.keys(),
+    ...dormantSnapMap.keys(),
+  ]);
+
+  const hitRecords = [];
+  for (const rawName of candidateNameSet) {
+    const name = String(rawName || "").trim();
+    if (!name) continue;
+    const firstPos = cleanBody.indexOf(name);
+    if (firstPos >= 0) {
+      hitRecords.push({ name, firstPos });
+    }
+  }
+  hitRecords.sort(
+    (a, b) => a.firstPos - b.firstPos || b.name.length - a.name.length
+  );
+
+  const activeCharacters = hitRecords.map((r) => r.name);
+  const reawakenedCharacters = [];
+  const characterUpdates = {};
+
+  for (const name of activeCharacters) {
+    const activeSnap = activeSnapMap.get(name) || null;
+    const dormantSnap = !activeSnap ? dormantSnapMap.get(name) || null : null;
+    const refSnap = activeSnap || dormantSnap;
+    const skeleton = {
+      location: refSnap?.location != null ? String(refSnap.location) : "",
+      status: refSnap?.status ? String(refSnap.status) : "active",
+    };
+    if (refSnap?.currentRealmOrStatus) {
+      skeleton.currentRealmOrStatus = String(refSnap.currentRealmOrStatus);
+    }
+    if (refSnap?.physicalState) {
+      skeleton.physicalState = String(refSnap.physicalState);
+    }
+    if (dormantSnap) {
+      skeleton.reawakenedHint = true;
+      reawakenedCharacters.push(name);
+    }
+    characterUpdates[name] = skeleton;
+  }
+
+  // 计算每一项可量化资源的精确期初余额（汇总已封卷种子、前序章节流水与总账 resourceLedger）
+  const openingBalances = new Map();
+  const sortedVolumes = [
+    ...(Array.isArray(ledger.volumeSummaries) ? ledger.volumeSummaries : []),
+  ]
+    .filter((v) => v && Number.isFinite(Number(v.toChapter)))
+    .sort((a, b) => Number(a.toChapter) - Number(b.toChapter));
+
+  for (const vol of sortedVolumes) {
+    if (Number(vol.toChapter) >= chapterNumber) continue;
+    if (vol.closingResourceBalances && typeof vol.closingResourceBalances === "object") {
+      for (const [resKey, rec] of Object.entries(vol.closingResourceBalances)) {
+        if (resKey && rec && Number.isFinite(Number(rec.after))) {
+          openingBalances.set(resKey, Number(rec.after));
+        }
+      }
+    }
+  }
+
+  const priorChapters = [...existingChapters]
+    .filter(
+      (c) =>
+        c &&
+        Number.isFinite(Number(c.chapterNumber)) &&
+        Number(c.chapterNumber) < chapterNumber
+    )
+    .sort((a, b) => Number(a.chapterNumber) - Number(b.chapterNumber));
+
+  for (const ch of priorChapters) {
+    if (!ch.resourceDeltas || typeof ch.resourceDeltas !== "object") continue;
+    for (const [resKey, rec] of Object.entries(ch.resourceDeltas)) {
+      if (resKey && rec && Number.isFinite(Number(rec.after))) {
+        openingBalances.set(resKey, Number(rec.after));
+      }
+    }
+  }
+
+  if (
+    ledger.resourceLedger &&
+    typeof ledger.resourceLedger === "object" &&
+    !Array.isArray(ledger.resourceLedger)
+  ) {
+    for (const [resKey, rawVal] of Object.entries(ledger.resourceLedger)) {
+      if (!resKey) continue;
+      if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+        if (!openingBalances.has(resKey)) {
+          openingBalances.set(resKey, rawVal);
+        }
+      } else if (rawVal && typeof rawVal === "object") {
+        const bal = Number(rawVal.balance ?? rawVal.after);
+        const lastCh =
+          rawVal.lastUpdatedChapter != null ? Number(rawVal.lastUpdatedChapter) : null;
+        if (Number.isFinite(bal)) {
+          if (lastCh === null || lastCh < chapterNumber || !openingBalances.has(resKey)) {
+            openingBalances.set(resKey, bal);
+          }
+        }
+      }
+    }
+  }
+
+  const resourceDeltas = {};
+  for (const [resKey, balance] of openingBalances.entries()) {
+    resourceDeltas[resKey] = {
+      before: balance,
+      delta: 0,
+      after: balance,
+      note: "",
+    };
+  }
+
+  // 扫描未完结伏笔与短线战术道具：到期必收项或锚点在本章正文中实际出现的候选条目
+  const foreshadowingCandidates = [];
+  const candidatePools = [
+    {
+      source: "foreshadowing",
+      items: Array.isArray(ledger.foreshadowing) ? ledger.foreshadowing : [],
+    },
+    {
+      source: "tacticalProps",
+      items: Array.isArray(ledger.tacticalProps) ? ledger.tacticalProps : [],
+    },
+  ];
+
+  for (const pool of candidatePools) {
+    for (const item of pool.items) {
+      if (!item || typeof item !== "object") continue;
+      const statusLower = String(item.status || "planted").toLowerCase();
+      if (CLOSED_CANDIDATE_STATUSES.has(statusLower)) continue;
+      const planted =
+        item.plantedChapter != null && Number.isFinite(Number(item.plantedChapter))
+          ? Number(item.plantedChapter)
+          : null;
+      if (planted !== null && planted > chapterNumber) continue;
+
+      const mustResolveBy =
+        item.mustResolveByChapter != null &&
+        Number.isFinite(Number(item.mustResolveByChapter))
+          ? Number(item.mustResolveByChapter)
+          : null;
+      const targetChapter =
+        item.targetChapter != null && Number.isFinite(Number(item.targetChapter))
+          ? Number(item.targetChapter)
+          : null;
+      const dueNow =
+        (mustResolveBy !== null && mustResolveBy <= chapterNumber) ||
+        (targetChapter !== null && targetChapter <= chapterNumber);
+
+      const anchorTerm = String(item.anchorTerm || item.prop || "").trim();
+      const clueText = String(item.clue || "").trim();
+      let matchedTerm = "";
+      if (anchorTerm && cleanBody.includes(anchorTerm)) {
+        matchedTerm = anchorTerm;
+      } else if (
+        !anchorTerm &&
+        clueText.length >= 2 &&
+        clueText.length <= 12 &&
+        cleanBody.includes(clueText)
+      ) {
+        matchedTerm = clueText;
+      }
+      const matchedInProse = Boolean(matchedTerm);
+
+      if (dueNow || matchedInProse) {
+        foreshadowingCandidates.push({
+          id: String(item.id || anchorTerm || clueText || ""),
+          source: pool.source,
+          clue: clueText || anchorTerm,
+          anchorTerm: anchorTerm || null,
+          plantedChapter: planted,
+          targetChapter,
+          mustResolveByChapter: mustResolveBy,
+          dueNow,
+          matchedInProse,
+          suggestedStatus: "paid_off",
+        });
+      }
+    }
+  }
+
+  return {
+    chapterNumber,
+    title: resolvedTitle,
+    hanCount,
+    coreSummary: "",
+    summaryMaxHan: 60,
+    requiredAnchors: Array.isArray(existingChapterSpec?.requiredAnchors)
+      ? existingChapterSpec.requiredAnchors.filter(Boolean)
+      : [],
+    futureForbiddenTerms: Array.isArray(existingChapterSpec?.futureForbiddenTerms)
+      ? existingChapterSpec.futureForbiddenTerms.filter(Boolean)
+      : [],
+    activeCharacters,
+    ...(reawakenedCharacters.length > 0 ? { reawakenedCharacters } : {}),
+    characterUpdates,
+    resourceDeltas,
+    foreshadowingCandidates,
+    foreshadowingUpdates: [],
+    knowledgeUpdates: [],
+  };
 }
 
 // 校验候选人名是否命中单姓、复姓或姓氏+称谓结构（完全由 JSON 配置驱动，零汉字字面量）

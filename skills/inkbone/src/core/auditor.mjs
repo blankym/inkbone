@@ -40,9 +40,124 @@ import {
   checkCharCountClaims,
   checkCalendarSpanContradictions,
   checkGoldenOpeningPacing,
+  stripSpokenDialogue,
+  maskWhitelistLiterals,
 } from "./rule-engine.mjs";
 import { scanChapterAigcWindows } from "./aigc-guard.mjs";
 import { evaluateSigningReadiness } from "./signing-guard.mjs";
+
+const FALLBACK_OCR_SLOT_RE =
+  /(?:\u4e0a\u9762\u90a3\u5f20\u662f[\p{Script=Han}]{2,12}(?:\u8868|\u5355|\u6761|\u5e16|\u4e66|\u5951|\u8bc1)|(?:\u59d3\u540d|\u540d\u5b57|\u75c5\u4eba|\u6237\u4e3b|\u6b20\u6237|\u53bb\u5411)(?:\u4e00\u680f)?(?:\u5012\u662f)?(?:\u586b\u7740|\u586b\u7684|\u5199\u7740|\u5199\u4e0a)|(?:[\p{Script=Han}]{1,6}\u680f|\u90a3\u4e00\u680f|\u7b2c\u4e00\u680f|\u7b2c\u4e8c\u680f|\u4e0a\u5934|\u5e95\u4e0b|\u6700\u5e95\u4e0b|\u4e0b\u65b9|\u6b63\u9762|\u80cc\u9762|\u672b\u5c3e|\u6761\u5b50(?:\u6700)?\u5e95\u4e0b|\u540e\u5934(?:\u8fd8)?)[^。！？!?\r\n]{0,18}(?:\u586b\u7740|\u586b\u7684|\u5199\u7740|\u5199\u4e0a|\u5370\u7740|\u5217\u7740|\u6ce8\u7740|\u6ce8\u660e|\u62ec\u4e86|\u62ec\u7740|\u5708\u4e86|\u5708\u7740|\u6279\u4e86|\u6279\u7740)(?:\u4e00\u884c(?:\u5c0f)?\u5b57)?|(?:\u62ff|\u7528)[\p{Script=Han}]{1,5}\u7b14(?:\u5708\u4e86|\u62ec\u4e86|\u6279\u4e86|\u5199\u4e86)\u4e00\u884c(?:\u5c0f)?\u5b57)/gu;
+const FALLBACK_OCR_FRONT_BACK_RE =
+  /\u6b63\u9762[^。！？\r\n]{0,16}(?:\u5370\u7740|\u5199\u7740|\u523b\u7740|\u586b\u7740)[\s\S]{1,80}\u80cc\u9762[^。！？\r\n]{0,16}(?:\u5370\u7740|\u5199\u7740|\u523b\u7740|\u7b7e\u7740|\u7559\u7740)/u;
+const FALLBACK_CARD_PREFIX_RE =
+  /(?:[\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u4e240-9]{1,3}\u6765?\u5c81|[\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b]\u5341(?:\u6765\u5c81|\u591a\u5c81|\u51fa\u5934|\u4e0a\u4e0b|\u5f00\u5916)|\u5e74\u8fd1[\u4e09\u56db\u4e94\u516d\u4e03\u516b]\u5341|\u5e74\u8fc7[\u4e09\u56db\u4e94\u516d\u4e03\u516b]\u5341)\u7684?(?:\u59b9\u59b9|\u5f1f\u5f1f|\u59d0\u59d0|\u54e5\u54e5|\u5802\u5f1f|\u5802\u5144|\u5802\u54e5|\u5802\u59d0|\u5802\u59b9|\u8868\u5f1f|\u8868\u54e5|\u8868\u5144|\u8868\u59d0|\u8868\u59b9|\u4f84\u5b50|\u4f84\u5973|\u5916\u7525|\u95fa\u5973|\u5973\u513f|\u513f\u5b50|\u5b59\u5b50|\u5b59\u5973|\u59bb\u5b50|\u4e08\u592b|\u7236\u4eb2|\u6bcd\u4eb2|\u5e08\u5144|\u5e08\u59d0|\u5e08\u5f1f|\u5e08\u59b9|\u5e08\u7236|\u5e08\u53d4|\u5e08\u4f2f|\u5f92\u5f1f|\u638c\u67dc|\u7ba1\u4e8b|\u6267\u4e8b|\u957f\u8001|\u5b97\u4e3b|\u638c\u95e8|\u6e2f\u5546|\u5ba2\u5546|\u5546\u4eba|\u8001\u677f|\u5bcc\u5546|\u5382\u957f|\u526f\u5382\u957f|\u4e3b\u4efb|\u79d1\u957f|\u80a1\u957f|\u7ec4\u957f|\u4e66\u8bb0|\u5e72\u4e8b|\u961f\u957f|\u8b66\u5b98|\u6cd5\u533b|\u603b\u88c1|\u603b\u76d1|\u7ecf\u7406|\u6559\u6388|\u5927\u592b|\u90ce\u4e2d|\u8001\u6c49|\u5987\u4eba|\u8001\u5987|\u6c49\u5b50|\u9752\u5e74|\u5c11\u5e74|\u5c11\u5973)/gu;
+const FALLBACK_CARD_POSTFIX_RE =
+  /[\p{Script=Han}]{2,6}(?:[\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b]\u5341(?:\u51fa\u5934|\u6765\u5c81|\u4e0a\u4e0b|\u591a\u5c81|\u5f00\u5916))[，,]\s*(?:\u7559\u7740|\u7a7f\u7740|\u7a7f\u4e00\u8eab|\u8eab\u7a7f|\u62ab\u7740|\u6234\u7740)/gu;
+const FALLBACK_SPLIT_CONTRAST_RE =
+  /(?:\u6839\u672c\u4e0d\u662f|\u5e76\u4e0d\u662f|\u5e76\u975e|\u7edd\u975e)[^\u3002\uff01\uff1f!?\r\n]{2,24}\u3002\s*(?:\u800c)?\u662f[^\u3002\uff01\uff1f!?\r\n]{2,36}|(?:\u5e76\u6ca1\u6709|\u6ca1\u6709)[^\u3002\uff01\uff1f!?\r\n\uff0c,]{1,14}\u3002\s*\u53ea\u662f[^\u3002\uff01\uff1f!?\r\n]{2,36}/gu;
+const FALLBACK_SOLO_MUTTER_RE =
+  /[\u201c\u300c\u300e][^\u201d\u300d\u300f\r\n]{1,12}(?:\u2026\u2026|\.{3,}|\uff1f|\?)[\u201d\u300d\u300f]\s*[^\u3002\uff01\uff1f!?\r\n\u201c\u201d\u300c\u300d\u300e\u300f]{0,18}(?:\u5c4f\u4f4f(?:\u4e86)?\u547c\u5438|\u5c4f\u4f4f\u6c14|\u6307\u5c16\u53d1\u51c9|\u624b\u811a\u53d1\u51c9|\u5fc3\u5934\u4e00[\u8df3\u9707\u51db\u7d27]|\u5fc3\u91cc\u54af\u5654|\u77b3\u5b54|\u5583\u5583|\u4f4e\u5583|\u5931\u795e|\u5012\u5438)/gu;
+
+// 扫描叙述层中的扫描仪逐栏念单据、限知人物卡贴牌、句号劈开伪短句对比骨架与独处念线索配惊悚反应
+function scanEmpiricalProseTemplates(paragraphs, lingConfig, whitelistLiterals = []) {
+  const empCfg = lingConfig?.empiricalStructureGuards || null;
+  const slotRe = empCfg?.documentOcrSlotPattern
+    ? new RegExp(empCfg.documentOcrSlotPattern, "gu")
+    : FALLBACK_OCR_SLOT_RE;
+  const frontBackRe = empCfg?.documentOcrFrontBackPattern
+    ? new RegExp(empCfg.documentOcrFrontBackPattern, "u")
+    : FALLBACK_OCR_FRONT_BACK_RE;
+  const cardPrefixRe = empCfg?.characterCardPrefixPattern
+    ? new RegExp(empCfg.characterCardPrefixPattern, "gu")
+    : FALLBACK_CARD_PREFIX_RE;
+  const cardPostfixRe = empCfg?.characterCardPostfixPattern
+    ? new RegExp(empCfg.characterCardPostfixPattern, "gu")
+    : FALLBACK_CARD_POSTFIX_RE;
+  const splitContrastRe = empCfg?.splitContrastPattern
+    ? new RegExp(empCfg.splitContrastPattern, "gu")
+    : FALLBACK_SPLIT_CONTRAST_RE;
+  const soloMutterRe = empCfg?.soloClueMutterPattern
+    ? new RegExp(empCfg.soloClueMutterPattern, "gu")
+    : FALLBACK_SOLO_MUTTER_RE;
+
+  const ocrHits = [];
+  const cardHits = [];
+  const splitContrastHits = [];
+  const soloMutterHits = [];
+
+  for (const para of paragraphs || []) {
+    if (!para || !para.text) continue;
+    const masked = maskWhitelistLiterals(para.text, whitelistLiterals, " ");
+
+    // 0. 在保留短引号线索词的原文上检测独处自言自语念线索词配生理惊悚反应（SOLO_CLUE_MUTTER）
+    soloMutterRe.lastIndex = 0;
+    let mm;
+    while ((mm = soloMutterRe.exec(masked)) !== null) {
+      if (mm[0]) {
+        soloMutterHits.push({
+          line: para.line,
+          matched: mm[0].trim(),
+        });
+      }
+    }
+
+    const { narration } = stripSpokenDialogue(masked, lingConfig, " ");
+    if (!narration || !narration.trim()) continue;
+
+    // 1. 检测单段旁白逐栏枚举单据/名片正反面版面字段（>= 2 个版面槽位或正反面双扫）
+    slotRe.lastIndex = 0;
+    const slotMatches = [];
+    let sm;
+    while ((sm = slotRe.exec(narration)) !== null) {
+      if (sm[0]) slotMatches.push(sm[0].trim());
+    }
+    const fbMatch = frontBackRe.exec(narration);
+    if (slotMatches.length >= 2 || fbMatch) {
+      const preview =
+        slotMatches.length >= 2
+          ? slotMatches.slice(0, 3).join(" / ")
+          : fbMatch[0].slice(0, 42);
+      ocrHits.push({
+        line: para.line,
+        slotCount: Math.max(slotMatches.length, fbMatch ? 2 : 0),
+        matched: preview,
+      });
+    }
+
+    // 2. 检测限知视角叙述层中的 [年龄段 + 亲属/职业头衔] 百科人物卡贴牌
+    const lineCardMatches = [];
+    cardPrefixRe.lastIndex = 0;
+    let cm;
+    while ((cm = cardPrefixRe.exec(narration)) !== null) {
+      if (cm[0]) lineCardMatches.push(cm[0].trim());
+    }
+    cardPostfixRe.lastIndex = 0;
+    while ((cm = cardPostfixRe.exec(narration)) !== null) {
+      if (cm[0]) lineCardMatches.push(cm[0].trim());
+    }
+    for (const matchedCard of lineCardMatches) {
+      cardHits.push({
+        line: para.line,
+        matched: matchedCard,
+      });
+    }
+
+    // 3. 检测用句号硬劈开的“根本不是A。是B。/ 并没有A。只是B。”伪短句悬疑对比骨架
+    splitContrastRe.lastIndex = 0;
+    let scm;
+    while ((scm = splitContrastRe.exec(narration)) !== null) {
+      if (scm[0]) {
+        splitContrastHits.push({
+          line: para.line,
+          matched: scm[0].trim(),
+        });
+      }
+    }
+  }
+
+  return { ocrHits, cardHits, splitContrastHits, soloMutterHits };
+}
 
 // 统计命中列表里指定 family 的总次数（用于跨规则家族联合密度升级）
 function countRuleFamily(hits, rules) {
@@ -800,6 +915,7 @@ export function auditChapterText(rawContent, options = {}) {
         : 0.5;
   const aigcReport = scanChapterAigcWindows(rawContent, {
     threshold: aigcThreshold,
+    genre: effectiveGenreName,
     exemptTerms: [...characterNames, ...whitelistLiterals],
   });
   m.cadenceEntropy = aigcReport.chapterCadence.cadenceEntropy;
@@ -831,6 +947,223 @@ export function auditChapterText(rawContent, options = {}) {
       forceSeverity: aigcGuardActive ? "warning" : undefined,
       remedy:
         "Over-dehydrated prose (<0.9/100 'de') with demonstrative 'zhe/na' spike and >=5-char modifier bricks triggers AIGC rebound; restore natural spoken particles.",
+    });
+  }
+  // 朝堂权谋（historical-court）奏对引律例与分号陈词属合法语域默认豁免；非 aigcGuard 默认模式下仅在现代都市/年代及未锁题材直检中启用公文台词报警
+  const isCourtExemptGenre = effectiveGenreName === "historical-court";
+  const isUrbanOrEraContext =
+    !effectiveGenreName ||
+    effectiveGenreName === "general-clean" ||
+    effectiveGenreName === "urban-realism" ||
+    Boolean(subgenrePack && String(subgenrePack.id || "").startsWith("era-"));
+  const bureaucraticGuardActive =
+    !disabled.has("dialogue_bureaucratic_leak") &&
+    !isCourtExemptGenre &&
+    (aigcGuardActive || isUrbanOrEraContext);
+
+  if (
+    bureaucraticGuardActive &&
+    aigcReport.bureaucraticLeaks &&
+    aigcReport.bureaucraticLeaks.length > 0
+  ) {
+    violations.push({
+      code: "DIALOGUE_BUREAUCRATIC_LEAK",
+      count: aigcReport.bureaucraticLeaks.length,
+      hits: aigcReport.bureaucraticLeaks,
+      forceSeverity: "warning",
+      remedy:
+        "Replace policy document numbers, long official form titles in book-title brackets, and semicolon lists inside spoken quotes with plain vernacular speech.",
+    });
+  }
+  if (
+    !disabled.has("expository_monologue_quote") &&
+    Array.isArray(aigcReport.expositoryQuotes) &&
+    aigcReport.expositoryQuotes.length > 0
+  ) {
+    violations.push({
+      code: "EXPOSITORY_MONOLOGUE_QUOTE",
+      count: aigcReport.expositoryQuotes.length,
+      hits: aigcReport.expositoryQuotes,
+      forceSeverity: "warning",
+      remedy:
+        "Break 75+ char unbroken expository monologue quotes into natural give-and-take interruptions, spoken omissions, or on-page visual glances instead of reciting manuals aloud.",
+    });
+  }
+
+  // 13b. 扫描基于实测对照沉淀的旁白逐栏念单据（同源复用 aigcReport.documentOcrReadouts，免误伤 0.4487 真绿锁段）与限知人物卡贴牌
+  const empiricalTemplates = scanEmpiricalProseTemplates(
+    d.paragraphs,
+    lingConfig,
+    whitelistLiterals
+  );
+  const canonicalOcrHits = (aigcReport.documentOcrReadouts || []).map((item) => ({
+    line: item.line,
+    slotCount: item.hitCount,
+    matched: (item.samples || []).join(" / "),
+    firstSample: (item.samples && item.samples[0]) || "",
+  }));
+  if (
+    !disabled.has("document_ocr_readout") &&
+    canonicalOcrHits.length > 0
+  ) {
+    violations.push({
+      code: "DOCUMENT_OCR_READOUT",
+      count: canonicalOcrHits.length,
+      hits: canonicalOcrHits,
+      forceSeverity: "warning",
+      remedy:
+        "Focus on the single sharpest red mark, stamp, or number on a slip/card/panel; never enumerate layout fields top-to-bottom like an OCR scanner.",
+    });
+  }
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("character_card_tagging") &&
+    empiricalTemplates.cardHits.length > 0
+  ) {
+    violations.push({
+      code: "CHARACTER_CARD_TAGGING",
+      count: empiricalTemplates.cardHits.length,
+      hits: empiricalTemplates.cardHits,
+      forceSeverity: "warning",
+      remedy:
+        "Drop encyclopedia age+kinship/title modifiers inside limited POV ('14-year-old sister', '50-something merchant wearing a gray suit'); anchor entrances with one concrete action or detail.",
+    });
+  }
+  if (
+    !disabled.has("split_contrast_skeleton") &&
+    empiricalTemplates.splitContrastHits.length > 0
+  ) {
+    violations.push({
+      code: "SPLIT_CONTRAST_SKELETON",
+      count: empiricalTemplates.splitContrastHits.length,
+      hits: empiricalTemplates.splitContrastHits,
+      forceSeverity: "warning",
+      remedy:
+        "Never disguise 'not A, but B' by splitting it across a full stop ('Not A. It is B.' / 'No A. Only B.'); drop the negative setup and state what is physically seen in plain prose.",
+    });
+  }
+  if (
+    !disabled.has("solo_clue_mutter") &&
+    empiricalTemplates.soloMutterHits.length > 0
+  ) {
+    violations.push({
+      code: "SOLO_CLUE_MUTTER",
+      count: empiricalTemplates.soloMutterHits.length,
+      hits: empiricalTemplates.soloMutterHits,
+      forceSeverity: "warning",
+      remedy:
+        "Remove solitary clue-word muttering paired with somatic thriller tics ('\"Clue...\" he held his breath / fingertips went cold'); write plain, un-theatrical actions instead.",
+    });
+  }
+  const rebirthDeclLines = Array.isArray(
+    aigcReport.tropeAwakening?.allDeclarationLines
+  )
+    ? aigcReport.tropeAwakening.allDeclarationLines
+    : Array.isArray(aigcReport.tropeAwakening?.declarationLines)
+      ? aigcReport.tropeAwakening.declarationLines
+      : [];
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("rebirth_synopsis_declaration") &&
+    rebirthDeclLines.length > 0
+  ) {
+    violations.push({
+      code: "REBIRTH_SYNOPSIS_DECLARATION",
+      count: rebirthDeclLines.length,
+      lines: rebirthDeclLines,
+      forceSeverity: "warning",
+      remedy:
+        "Remove omniscient rebirth/transmigration synopsis declarations and never disguise them as prophetic fever-dream summaries; weave stakes and lineage strictly into live two-person dialogue and immediate advancing actions.",
+    });
+  }
+  // 同源复用 aigcReport 的静态清点与触物追忆纯叙述团块（连续 >=3 段 NNN >=220 字），避免双正则漂移误伤真绿锁段
+  const rawStaticLumps = Array.isArray(aigcReport.staticRetrospectLumps)
+    ? aigcReport.staticRetrospectLumps
+    : Array.isArray(aigcReport.staticLumps)
+      ? aigcReport.staticLumps
+      : (aigcReport.flaggedWindows || []).filter(
+          (w) =>
+            Array.isArray(w.blockingReasons) &&
+            w.blockingReasons.includes("static_retrospect_lump")
+        );
+  const canonicalStaticLumps = rawStaticLumps.map((item) => {
+    const startLine = Number(item.startLine ?? item.line ?? 1);
+    const endLine = Math.max(startLine, Number(item.endLine ?? startLine));
+    const hanChars = Number(item.hanChars ?? item.totalHan ?? 0);
+    const streak = Number(
+      item.paragraphCount ?? item.narrationStreak ?? item.streak ?? 3
+    );
+    const matchedFamilies = Array.isArray(item.matchedFamilies)
+      ? item.matchedFamilies
+      : Array.isArray(item.categories)
+        ? item.categories
+        : Array.isArray(item.matchedCategories)
+          ? item.matchedCategories
+          : Array.isArray(item.signals)
+            ? item.signals
+            : [];
+    return {
+      line: startLine,
+      startLine,
+      endLine,
+      span: `L${startLine}-L${endLine}`,
+      paragraphCount: streak,
+      narrationStreak: streak,
+      hanChars,
+      familyCount: Number(item.familyCount ?? matchedFamilies.length),
+      matchedFamilies,
+      categories: matchedFamilies,
+      samples: Array.isArray(item.samples) ? item.samples : [],
+    };
+  });
+  if (
+    !disabled.has("static_retrospect_lump") &&
+    canonicalStaticLumps.length > 0
+  ) {
+    violations.push({
+      code: "STATIC_RETROSPECT_LUMP",
+      count: canonicalStaticLumps.length,
+      line: canonicalStaticLumps[0].line,
+      startLine: canonicalStaticLumps[0].startLine,
+      endLine: canonicalStaticLumps[0].endLine,
+      hits: canonicalStaticLumps,
+      lumps: canonicalStaticLumps,
+      forceSeverity: "warning",
+      remedy:
+        "Excise 3+ paragraph (>=220 Han) pure-narration static altar/drawer/toolbox inventory and object-triggered childhood/nightmare retrospect lumps; break essential stakes or craft lineage into live two-person dialogue and advancing actions.",
+    });
+  }
+  const stageDominanceWindows = (aigcReport.flaggedWindows || []).filter(
+    (w) =>
+      Array.isArray(w.blockingReasons) &&
+      w.blockingReasons.includes("stage_preamble_dominance")
+  );
+  if (
+    aigcGuardActive &&
+    !disabled.has("stage_preamble_dominance") &&
+    stageDominanceWindows.length > 0
+  ) {
+    violations.push({
+      code: "STAGE_PREAMBLE_DOMINANCE",
+      count: stageDominanceWindows.length,
+      windows: stageDominanceWindows,
+      forceSeverity: "warning",
+      remedy:
+        "Strip repetitive stage-action colon preambles ('X did Y and said: \"...\"') and interleave at least 1-2 standalone bare-quote ('\"...\"' Q) turns every 4-5 dialogue exchanges.",
+    });
+  }
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("solo_opening_backstory_dump") &&
+    aigcReport.openingSoloDump &&
+    aigcReport.openingSoloDump.detected
+  ) {
+    violations.push({
+      code: "SOLO_OPENING_BACKSTORY_DUMP",
+      details: aigcReport.openingSoloDump,
+      forceSeverity: "warning",
+      remedy:
+        "Avoid 4+ consecutive solo narration paragraphs dumping backstory in the first 900 Han; bring a second speaker on-stage immediately and leak context through live give-and-take dialogue.",
     });
   }
   if (
@@ -872,7 +1205,7 @@ export function auditChapterText(rawContent, options = {}) {
     }
   }
 
-  // 汇总需要局部动刀的精确行号手术单（供 Stage 4 qu-ai-wei 靶向手术刀消费）
+  // 汇总需要局部动刀的精确行号手术单（供 Stage 4 qu-ai-wei 靶向手术刀消费；团块级问题保留 line..endLine 闭区间）
   const surgeryLineMap = new Map();
   const registerLineIssue = (line, tag, detail, meta = null) => {
     if (!line) return;
@@ -881,6 +1214,9 @@ export function auditChapterText(rawContent, options = {}) {
     if (meta?.layer) entry.layer = meta.layer;
     if (meta?.level) entry.level = meta.level;
     if (meta?.review) entry.review = meta.review;
+    if (Number.isFinite(meta?.endLine) && meta.endLine >= line) {
+      entry.endLine = meta.endLine;
+    }
     existing.push(entry);
     surgeryLineMap.set(line, existing);
   };
@@ -1048,6 +1384,137 @@ export function auditChapterText(rawContent, options = {}) {
       { layer: "universal", level: "advisory", review: "semantic" }
     );
   }
+  if (
+    bureaucraticGuardActive &&
+    Array.isArray(aigcReport.bureaucraticLeaks)
+  ) {
+    aigcReport.bureaucraticLeaks.forEach((lk) =>
+      registerLineIssue(
+        lk.line,
+        "dialogue_bureaucratic_leak",
+        `${lk.kind}: ${lk.matched}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (
+    !disabled.has("expository_monologue_quote") &&
+    Array.isArray(aigcReport.expositoryQuotes)
+  ) {
+    aigcReport.expositoryQuotes.forEach((eq) =>
+      registerLineIssue(
+        eq.line,
+        "expository_monologue_quote",
+        `${eq.hanLen} Han unbroken expository quote: ${eq.preview}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (!disabled.has("document_ocr_readout")) {
+    canonicalOcrHits.forEach((oh) =>
+      registerLineIssue(
+        oh.line,
+        "document_ocr_readout",
+        `${oh.slotCount} layout fields enumerated: ${oh.firstSample || oh.matched}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("character_card_tagging")
+  ) {
+    empiricalTemplates.cardHits.forEach((ch) =>
+      registerLineIssue(
+        ch.line,
+        "character_card_tagging",
+        `limited-POV character-card tag: ${ch.matched}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (!disabled.has("split_contrast_skeleton")) {
+    empiricalTemplates.splitContrastHits.forEach((sc) =>
+      registerLineIssue(
+        sc.line,
+        "split_contrast_skeleton",
+        `period-split contrast skeleton: ${sc.matched}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (!disabled.has("solo_clue_mutter")) {
+    empiricalTemplates.soloMutterHits.forEach((sm) =>
+      registerLineIssue(
+        sm.line,
+        "solo_clue_mutter",
+        `solitary clue mutter + somatic tic: ${sm.matched}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("rebirth_synopsis_declaration") &&
+    rebirthDeclLines.length > 0
+  ) {
+    rebirthDeclLines.forEach((ln) =>
+      registerLineIssue(
+        ln,
+        "rebirth_synopsis_declaration",
+        `omniscient rebirth/transmigration synopsis declaration at L${ln}`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (
+    !disabled.has("static_retrospect_lump") &&
+    canonicalStaticLumps.length > 0
+  ) {
+    canonicalStaticLumps.forEach((lp) => {
+      const catNote =
+        lp.categories.length > 0 ? `, signals=${lp.categories.join("+")}` : "";
+      registerLineIssue(
+        lp.line,
+        "static_retrospect_lump",
+        `static retrospect/inventory NNN lump (${lp.narrationStreak} paras, ${lp.hanChars} Han, L${lp.startLine}-L${lp.endLine}${catNote})`,
+        {
+          layer: "universal",
+          level: "advisory",
+          review: "semantic",
+          endLine: lp.endLine,
+        }
+      );
+    });
+  }
+  if (
+    aigcGuardActive &&
+    !disabled.has("stage_preamble_dominance") &&
+    stageDominanceWindows.length > 0
+  ) {
+    stageDominanceWindows.forEach((sw) =>
+      registerLineIssue(
+        sw.startLine || 1,
+        "stage_preamble_dominance",
+        `action-colon preamble dominance (${sw.sequence}, stageColon=${sw.stageColonCount}, quoteRatio=${sw.quoteCharRatio}, L${sw.startLine}-L${sw.endLine})`,
+        { layer: "universal", level: "advisory", review: "semantic" }
+      )
+    );
+  }
+  if (
+    (aigcGuardActive || options.goldenThree) &&
+    !disabled.has("solo_opening_backstory_dump") &&
+    aigcReport.openingSoloDump &&
+    aigcReport.openingSoloDump.detected
+  ) {
+    const od = aigcReport.openingSoloDump;
+    registerLineIssue(
+      od.startLine || 1,
+      "solo_opening_backstory_dump",
+      `${od.narrationStreak} consecutive narration blocks in opening ${od.hanChars} Han (quoteRatio=${od.quoteCharRatio}, L${od.startLine}-L${od.endLine})`,
+      { layer: "universal", level: "advisory", review: "semantic" }
+    );
+  }
   if (aigcGuardActive) {
     aigcReport.monotonySpans.forEach((sp) =>
       registerLineIssue(
@@ -1078,7 +1545,18 @@ export function auditChapterText(rawContent, options = {}) {
 
   const surgeryTargets = Array.from(surgeryLineMap.entries())
     .sort((a, b) => a[0] - b[0])
-    .map(([line, issues]) => ({ line, issues }));
+    .map(([line, issues]) => {
+      let maxEndLine = null;
+      for (const iss of issues) {
+        if (Number.isFinite(iss.endLine) && iss.endLine >= line) {
+          maxEndLine =
+            maxEndLine === null ? iss.endLine : Math.max(maxEndLine, iss.endLine);
+        }
+      }
+      return maxEndLine !== null
+        ? { line, startLine: line, endLine: maxEndLine, issues }
+        : { line, issues };
+    });
 
   // 给每条违规标注分级；默认只有 error（blocking）判失败，strict 模式下任何违规都判失败
   for (const v of violations) {

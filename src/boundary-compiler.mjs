@@ -1,6 +1,10 @@
-import { loadLinguisticsConfig } from "./config-loader.mjs";
 import {
-  compileBoundaryPacket,
+  loadLinguisticsConfig,
+  loadCadenceAnchorsConfig,
+} from "./config-loader.mjs";
+import {
+  compileBoundaryPacket as compileBoundaryPacketCore,
+  extractSelfAnchorsFromProse,
   computeBoundaryEchoRatio as computeBoundaryEchoRatioCore,
   verifyChapterBoundaries as verifyChapterBoundariesCore,
   checkDeceasedCharacterAppearances as checkDeceasedCharacterAppearancesCore,
@@ -9,10 +13,29 @@ import {
 } from "./core/boundary-compiler.mjs";
 
 export {
-  compileBoundaryPacket,
+  extractSelfAnchorsFromProse,
   checkUnresolvedTacticalProps,
   checkWorldRuleViolations,
 };
+
+// 从全书台账中提取指定章节的硬边界创作数据包（默认注入缓存锚点配置以支持场景态锚点与长梗概防漂移警告）
+export function compileBoundaryPacket(
+  ledger,
+  chapterNumber,
+  previousChapterText = "",
+  options = {}
+) {
+  const nextOpts =
+    options && !options.cadenceAnchorsConfig
+      ? { ...options, cadenceAnchorsConfig: loadCadenceAnchorsConfig() }
+      : options;
+  return compileBoundaryPacketCore(
+    ledger,
+    chapterNumber,
+    previousChapterText,
+    nextOpts
+  );
+}
 
 // 检查已阵亡或退场角色是否在非回忆段落中再次活跃出场
 export function checkDeceasedCharacterAppearances(

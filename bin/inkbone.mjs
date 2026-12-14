@@ -36,6 +36,7 @@ import {
   validateLedger,
   applyChapterSettlement,
   applyBatchSettlement,
+  draftSettlementFromFile,
   buildLedgerBackfillPrompts,
   sealLedgerVolume,
   formatAuditMarkdown,
@@ -53,6 +54,12 @@ import {
   renameAcrossProject,
   verifyRewriteFiles,
   formatRewriteVerifyMarkdown,
+  buildCouncilPackFromFile,
+  mergeCouncilBallotFiles,
+  formatCouncilPlanMarkdown,
+  runGreenLockForFile,
+  applyGreenLockPatchFiles,
+  formatGreenLockMarkdown,
 } from "../src/index.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
@@ -66,7 +73,17 @@ const CLI_VERSION =
 function parseFlags(args) {
   const positional = [];
   const flags = {};
-  const multiValueKeys = new Set(["ai", "human", "vocab", "outline", "a", "b", "pair", "anchor"]);
+  const multiValueKeys = new Set([
+    "ai",
+    "human",
+    "vocab",
+    "outline",
+    "a",
+    "b",
+    "pair",
+    "anchor",
+    "self-anchor",
+  ]);
   const booleanKeys = new Set([
     "include-model",
     "include-unspecified",
@@ -96,6 +113,7 @@ function parseFlags(args) {
     "no-deprecated",
     "allow-single-char",
     "subgenres",
+    "with-anchor",
   ]);
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i];
@@ -105,8 +123,8 @@ function parseFlags(args) {
       if (booleanKeys.has(key) || !next || next.startsWith("--")) {
         flags[key] = true;
       } else if (multiValueKeys.has(key)) {
-        // 多值参数：一直读到下一个 -- 标志为止
-        const values = [];
+        // 多值参数：支持单次跟多值或重复使用同一标志（如 --pair A=B --pair C=D）累加
+        const values = Array.isArray(flags[key]) ? flags[key] : [];
         while (i + 1 < args.length && !args[i + 1].startsWith("--")) {
           values.push(args[i + 1]);
           i += 1;
@@ -232,7 +250,7 @@ function resolveBlurbText(flags) {
   return fs.readFileSync(blurbPath, "utf8");
 }
 
-// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 32 条命令）
+// 打印 CLI 帮助指南（默认分层聚焦作者日常命令，--help-all 展示全部 36 条命令）
 function printHelp(showAll = false) {
   const daily = [
     `InkBone CLI ${CLI_VERSION} - local checks, living ledger, atomic renamer, rewrite guard, exporter & MCP server`,
@@ -247,8 +265,8 @@ function printHelp(showAll = false) {
     "                                                    Scaffold universal novel.json & ledger.json",
     "  inkbone import-ledger <file|dir>... [--merge <ledger.json>] [--out <ledger.json>] [--title <name>] [--auto-characters]",
     "                                                    Scan existing chapters, mine candidate characters & merge ledger",
-    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--active-characters <a,b>] [--max-idle <n>] [--include-closed]",
-    "                                                    Compile spoiler-safe boundary packet for drafting",
+    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--with-anchor] [--self-anchor <file|dir>...] [--genre <id>] [--subgenre <id>] [--active-characters <a,b>]",
+    "                                                    Compile spoiler-safe boundary packet (+ scene-mode & self-book cadence anchors)",
     "  inkbone normalize <file|dir>... [--check] [--strip-bold] [--fix-emdash] [--project <dir|novel.json>] [--no-project]",
     "                                                    Deterministic formatting & pause-punctuation cleaner (zero tokens)",
     "  inkbone audit <file.md> [--genre <id>] [--subgenre <id>] [--preset <id>] [--variant auto|zh-hans|zh-hant] [--format json|md]",
@@ -264,12 +282,20 @@ function printHelp(showAll = false) {
     "                                                    Offline 280-char sliding-window AIGC structural & lexical guard (zero tokens)",
     "  inkbone rewrite-prompt <file.md> [--genre <id>] [--subgenre <id>] [--variant auto|zh-hans|zh-hant] [--signing-guard [--blurb <blurb.md>]] [--aigc-guard] [--lang zh|en] [--skip-length]",
     "                                                    Audit chapter and output a copy-ready targeted rewrite prompt",
-    "  inkbone verify-rewrite <before.md> <after.md> [--lines <3,7> | --targets <audit.json>] [--ledger <ledger.json> --chapter <n>] [--format md|json] [--strict]",
-    "                                                    Guard Stage 4 rewrites against lost anchors, lazy omissions & collateral rewrites",
+    "  inkbone verify-rewrite <before.md> <after.md> [--lines <3,7> | --targets <audit.json>] [--locked-lines <21-31,55-121>] [--ledger <ledger.json> --chapter <n>] [--format md|json] [--strict]",
+    "                                                    Guard Stage 4 rewrites against mutated green locks, lost anchors & lazy omissions",
+    "  inkbone council-pack <chapter.md> [--genre <id>] [--subgenre <id>] [--roles <r1,r2>] [--out <dir>] [--json]",
+    "                                                    Build 5-role independent blind review council prompts",
+    "  inkbone council-merge <chapter.md> <ballot1.json>... [--out <plan.md>] [--json]",
+    "                                                    Verify verbatim quotes across council ballots & merge P0/P1/P2 surgery plan",
+    "  inkbone lock-green <chapter.md> [--segments <1139:0.6156,...> | --report-file <txt>] [--threshold <0.5>] [--lock-threshold <0.38>] [--min-island <450>] [--apply-patch <patch.md|json>] [--patch-out <merged.md>] [--out <plan.md>] [--no-cache] [--json]",
+    "                                                    Byte-lock steady green lines, absorb fragile islands & splice window patches",
     "  inkbone rename [dir|file]... (--from <old> --to <new> | --pair <old=new>... | --map <map.json>) [--dry-run] [--no-deprecated] [--force]",
     "                                                    Atomically rename cast/terms across novel.json, ledger, settlements & chapters",
     "  inkbone check-ledger <ledger.json> [--current <n>] [--overdue <20>]",
     "                                                    Check ledger health (duplicates, reveal order, resource balance, overdue foreshadowing)",
+    "  inkbone draft-settle <chapter.md> --ledger <ledger.json> [--chapter <n>] [--out <patch.json>]",
+    "                                                    Draft zero-token settlement skeleton (char count, active cast, opening balances & due clues)",
     "  inkbone settle --ledger <ledger.json> --patch <patch.json> [--batch] [--dry-run]",
     "                                                    Merge single or batch post-chapter settlement updates non-destructively into ledger",
     "  inkbone seal-volume --ledger <ledger.json> --volume <n> --to <ch> [--from <ch>] [--title <name>] [--summary <text>] [--dry-run] [--force]",
@@ -280,7 +306,7 @@ function printHelp(showAll = false) {
     "                                                    Copyright-safe statistical style profile & suggested customGates",
     "  inkbone export <file|dir>... --platform <qidian|fanqie|qimao|jjwxc> [--out <dir>] [--merge-out <book.txt>] [--docx-out <sub.docx>] [--zip-out <pkg.zip>] [--indent] [--check]",
     "                                                    Clean Markdown & export chapters/submission DOCX/ZIP for web-fiction platforms",
-    "  inkbone mcp                                       Start zero-dependency stdio MCP server (14 tools, 10 prompts, 11 resources)",
+    "  inkbone mcp                                       Start zero-dependency stdio MCP server (18 tools, 11 prompts, 11 resources)",
   ];
 
   const advanced = [
@@ -511,16 +537,52 @@ async function main() {
   }
 
   if (command === "packet") {
-    if (!flags.ledger || !flags.chapter) {
-      console.error("Error: --ledger and --chapter are required for packet.");
+    if (typeof flags.ledger !== "string" || flags.chapter == null || flags.chapter === true) {
+      console.error("Error: --ledger <ledger.json> and --chapter <n> are required for packet.");
       process.exit(2);
     }
-    const ledger = JSON.parse(
-      fs.readFileSync(path.resolve(flags.ledger), "utf8")
-    );
-    const prevText = flags.prev
-      ? fs.readFileSync(path.resolve(flags.prev), "utf8")
-      : "";
+    const ledgerAbsPath = path.resolve(flags.ledger);
+    if (!fs.existsSync(ledgerAbsPath)) {
+      console.error(`Error: Ledger file not found: ${ledgerAbsPath}`);
+      process.exit(2);
+    }
+    if (flags.prev === true) {
+      console.error("Error: --prev requires a <prev.md> file path.");
+      process.exit(2);
+    }
+    let prevText = "";
+    if (typeof flags.prev === "string") {
+      const prevAbsPath = path.resolve(flags.prev);
+      if (!fs.existsSync(prevAbsPath)) {
+        console.error(`Error: Previous chapter file not found: ${prevAbsPath}`);
+        process.exit(2);
+      }
+      prevText = fs.readFileSync(prevAbsPath, "utf8");
+    }
+    if (flags["self-anchor"] === true) {
+      console.error("Error: --self-anchor requires at least one <file.md|dir> path.");
+      process.exit(2);
+    }
+    const rawSelfAnchors = [].concat(flags["self-anchor"] || []);
+    let selfAnchorTexts;
+    if (rawSelfAnchors.length > 0) {
+      for (const item of rawSelfAnchors) {
+        const absSelf = path.resolve(item);
+        if (!fs.existsSync(absSelf)) {
+          console.error(`Error: Self-anchor path not found: ${absSelf}`);
+          process.exit(2);
+        }
+      }
+      const selfFiles = collectTextFiles(rawSelfAnchors);
+      if (selfFiles.length === 0) {
+        console.error("Error: No .md or .txt files found in --self-anchor path(s).");
+        process.exit(2);
+      }
+      selfAnchorTexts = selfFiles.map((f) => fs.readFileSync(f, "utf8"));
+    }
+
+    const ledger = JSON.parse(fs.readFileSync(ledgerAbsPath, "utf8"));
+    const project = resolveProject(flags, ledgerAbsPath);
     const activeCharacters =
       typeof flags["active-characters"] === "string"
         ? flags["active-characters"]
@@ -532,6 +594,18 @@ async function main() {
       activeCharacters,
       maxIdleChapters: flags["max-idle"] ? Number(flags["max-idle"]) : undefined,
       includeClosedForeshadowing: Boolean(flags["include-closed"]),
+      withAnchor: Boolean(flags["with-anchor"] || (selfAnchorTexts && selfAnchorTexts.length > 0)),
+      selfAnchorTexts,
+      genre:
+        typeof flags.genre === "string"
+          ? flags.genre
+          : project?.genre || ledger.genre || undefined,
+      subgenre:
+        typeof flags.subgenre === "string"
+          ? flags.subgenre
+          : typeof flags.genre === "string" && flags.genre.includes(":")
+            ? undefined
+            : project?.subgenre || ledger.subgenre || undefined,
     });
     console.log(JSON.stringify(packet, null, 2));
     return;
@@ -928,6 +1002,72 @@ async function main() {
     return;
   }
 
+  if (command === "draft-settle") {
+    const chapterArg = positional[0];
+    if (!chapterArg) {
+      console.error(
+        "Error: Provide <chapter.md> and --ledger <ledger.json> for draft-settle."
+      );
+      process.exit(2);
+    }
+    if (flags.ledger === true) {
+      console.error("Error: --ledger requires a <ledger.json> path.");
+      process.exit(2);
+    }
+    if (flags.out === true) {
+      console.error("Error: --out requires an output <patch.json> path.");
+      process.exit(2);
+    }
+    if (flags.chapter === true) {
+      console.error("Error: --chapter requires a positive integer chapter number.");
+      process.exit(2);
+    }
+    const absChapter = path.resolve(chapterArg);
+    if (!fs.existsSync(absChapter)) {
+      console.error(`Error: Chapter file not found: ${absChapter}`);
+      process.exit(2);
+    }
+    const project = resolveProject(flags, absChapter);
+    const ledgerPath =
+      typeof flags.ledger === "string"
+        ? path.resolve(flags.ledger)
+        : !flags["no-ledger"] && project?.ledgerFile
+          ? project.ledgerFile
+          : null;
+    if (!ledgerPath) {
+      console.error(
+        "Error: Provide --ledger <ledger.json> (or configure ledgerFile in novel.json) for draft-settle."
+      );
+      process.exit(2);
+    }
+    if (!fs.existsSync(ledgerPath)) {
+      console.error(`Error: Ledger file not found: ${ledgerPath}`);
+      process.exit(2);
+    }
+    let explicitChap;
+    if (flags.chapter !== undefined) {
+      const parsedChap = Number(flags.chapter);
+      if (!Number.isInteger(parsedChap) || parsedChap < 1) {
+        console.error(
+          `Error: --chapter must be a positive integer >= 1 (received "${flags.chapter}").`
+        );
+        process.exit(2);
+      }
+      explicitChap = parsedChap;
+    }
+    const outPath = typeof flags.out === "string" ? path.resolve(flags.out) : undefined;
+    const draft = draftSettlementFromFile(absChapter, ledgerPath, {
+      chapterNumber: explicitChap,
+      title: typeof flags.title === "string" ? flags.title : undefined,
+      outPath,
+    });
+    if (outPath) {
+      console.error(`[inkbone] wrote settlement draft: ${outPath}`);
+    }
+    console.log(JSON.stringify(draft, null, 2));
+    return;
+  }
+
   if (command === "settle") {
     const ledgerArg = typeof flags.ledger === "string" ? flags.ledger : positional[0];
     const patchArg = typeof flags.patch === "string" ? flags.patch : positional[1];
@@ -1181,6 +1321,10 @@ async function main() {
     const report = verifyRewriteFiles(beforePath, afterPath, {
       targetLines: typeof flags.lines === "string" ? flags.lines : undefined,
       targetsPath: typeof flags.targets === "string" ? flags.targets : undefined,
+      lockedLines:
+        typeof flags["locked-lines"] === "string"
+          ? flags["locked-lines"]
+          : undefined,
       ledgerPath: typeof flags.ledger === "string" ? flags.ledger : undefined,
       noLedger: Boolean(flags["no-ledger"]),
       noProject: Boolean(flags["no-project"]),
@@ -1194,6 +1338,125 @@ async function main() {
       console.log(JSON.stringify(report, null, 2));
     }
     process.exitCode = report.pass ? 0 : 1;
+    return;
+  }
+
+  if (command === "council-pack") {
+    const chapterPath = positional[0];
+    if (!chapterPath) {
+      console.error("Error: Provide <chapter.md> for council-pack.");
+      process.exit(2);
+    }
+    const project = resolveProject(flags, chapterPath);
+    const pack = buildCouncilPackFromFile(chapterPath, {
+      genre:
+        typeof flags.genre === "string"
+          ? flags.genre
+          : project?.genre || "general-clean",
+      subgenre:
+        typeof flags.subgenre === "string"
+          ? flags.subgenre
+          : typeof flags.genre === "string" && flags.genre.includes(":")
+            ? undefined
+            : project?.subgenre || undefined,
+      roles: typeof flags.roles === "string" ? flags.roles : undefined,
+      outDir: typeof flags.out === "string" ? flags.out : undefined,
+    });
+    if (flags.json || !flags.out) {
+      console.log(JSON.stringify(pack, null, 2));
+    } else {
+      console.log(
+        JSON.stringify(
+          {
+            file: pack.file,
+            roleCount: pack.roleCount,
+            writtenFiles: pack.writtenFiles,
+          },
+          null,
+          2
+        )
+      );
+    }
+    return;
+  }
+
+  if (command === "council-merge") {
+    const [chapterPath, ...ballotPaths] = positional;
+    if (!chapterPath || ballotPaths.length === 0) {
+      console.error(
+        "Error: Provide <chapter.md> and at least one <ballot.json> for council-merge."
+      );
+      process.exit(2);
+    }
+    const merged = mergeCouncilBallotFiles(chapterPath, ballotPaths, {
+      outPath: typeof flags.out === "string" ? flags.out : undefined,
+      json: Boolean(flags.json),
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(merged, null, 2));
+    } else {
+      console.log(formatCouncilPlanMarkdown(merged));
+    }
+    return;
+  }
+
+  if (command === "lock-green") {
+    const chapterPath = positional[0];
+    if (!chapterPath) {
+      console.error("Error: Provide <chapter.md> for lock-green.");
+      process.exit(2);
+    }
+    if (flags["apply-patch"] === true) {
+      console.error("Error: --apply-patch requires a <patch.md|json> file path.");
+      process.exit(2);
+    }
+    if (flags["patch-out"] === true) {
+      console.error("Error: --patch-out requires an output file path.");
+      process.exit(2);
+    }
+    if (typeof flags["patch-out"] === "string" && typeof flags["apply-patch"] !== "string") {
+      console.error("Error: --patch-out requires --apply-patch <patch.md|json>.");
+      process.exit(2);
+    }
+    const project = resolveProject(flags, chapterPath);
+    const ledgerPath = flags.ledger
+      ? path.resolve(flags.ledger)
+      : !flags["no-ledger"] && project?.ledgerFile && fs.existsSync(project.ledgerFile)
+        ? project.ledgerFile
+        : null;
+    const ledger = ledgerPath
+      ? JSON.parse(fs.readFileSync(ledgerPath, "utf8"))
+      : null;
+    const { names: charNames } = collectCharacterNames(ledger, []);
+    const exemptTerms = [
+      ...charNames,
+      ...(project?.rules?.whitelistLiterals || []),
+    ];
+    const plan = await runGreenLockForFile(chapterPath, {
+      segments: typeof flags.segments === "string" ? flags.segments : undefined,
+      reportFile:
+        typeof flags["report-file"] === "string" ? flags["report-file"] : undefined,
+      threshold: flags.threshold !== undefined ? Number(flags.threshold) : 0.5,
+      lockThreshold:
+        flags["lock-threshold"] !== undefined ? Number(flags["lock-threshold"]) : undefined,
+      minLockedIslandChars:
+        flags["min-island"] !== undefined ? Number(flags["min-island"]) : undefined,
+      maxCharDriftRatio:
+        flags["max-drift"] !== undefined ? Number(flags["max-drift"]) : undefined,
+      applyPatchPath:
+        typeof flags["apply-patch"] === "string" ? flags["apply-patch"] : undefined,
+      patchOutPath:
+        typeof flags["patch-out"] === "string" ? flags["patch-out"] : undefined,
+      noCache: Boolean(flags["no-cache"]),
+      exemptTerms,
+      outPath: typeof flags.out === "string" ? flags.out : undefined,
+      json: Boolean(flags.json),
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(plan, null, 2));
+    } else {
+      console.log(formatGreenLockMarkdown(plan));
+    }
     return;
   }
 

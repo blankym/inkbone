@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { findProjectConfig } from "./config-loader.mjs";
 import { collectTextFiles } from "./calibrator.mjs";
-import { validateLedger } from "./core/ledger-manager.mjs";
+import { validateLedger } from "./ledger-manager.mjs";
 import {
   normalizeRenamePairs,
   compileSimultaneousReplacer,

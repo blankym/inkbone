@@ -211,6 +211,18 @@
       "category": "micro_acting",
       "scope": "narration",
       "pattern": "(?:语气|神色|表情)(?:极其|异常|十分|依旧|很是)?平静(?:地?(?:说道|开口|道|应道|回道))?(?=[。，：]|$)|屏住呼吸[，,]\\s*[^。！？\\r\\n]{1,22}(?:擦|刮|切|挑|拨|刺|推|按)了[一二两三四五半][下刀针寸分圈]"
+    },
+    {
+      "id": "cliche_somatic_theatrical_tension",
+      "category": "micro_acting",
+      "scope": "narration",
+      "pattern": "咬住后槽牙|冷汗滑到(?:了)?下巴|虚汗浸湿了?一片|手心沁出(?:了)?(?:一层)?薄汗|指尖发凉|脸皮抽了一下|眼神闪了一下|嗓子眼发紧|死死捂住嘴闷咳"
+    },
+    {
+      "id": "cliche_cinematic_wind_headlight",
+      "category": "stage_cliche",
+      "scope": "narration",
+      "pattern": "穿堂风[^。！？\\r\\n]{0,14}吹得[^。！？\\r\\n]{1,14}(?:哗啦)?轻响|掠过两道雪白的车灯|(?:吉普车|汽车)?发动机声由远及近"
     }
   ],
   "dialogueHygieneRules": [
@@ -306,6 +318,18 @@
       "review": "semantic",
       "pattern": "(?:没有[^。！？!?\\n\\r，,]{1,12}[，,]){2}|(?<![沉淹埋出隐湮吞覆漫泯])没(?!有?过?多久)(?:有)?[^。！？!?\\n\\r，,]{1,12}[，,]\\s*没(?!有?过?多久)(?:有)?[^。！？!?\\n\\r，,]{1,16}[，,。.][^。！？!?\\n\\r，,]{0,6}只(?:是|会|有)",
       "remedy": "Replace repeated 'no X, no Y, only Z' negation lists with concrete immediate details."
+    },
+    {
+      "id": "rhet_motivation_spoonfeed",
+      "category": "over_explanation",
+      "scope": "narration",
+      "window": "all",
+      "advisoryMinHits": 2,
+      "blockingMinHits": 5,
+      "scaleUnitChars": 4500,
+      "review": "semantic",
+      "pattern": "正愁[^，。！？\\r\\n]{1,14}(?:没法下台|没地儿找补|怎么下台)|(?:眼巴巴等着|还指望)(?:看|听)见?[^，。！？\\r\\n]{2,18}(?:消息|笑话|出丑)|再也没了[^，。！？\\r\\n]{2,16}的?(?:威风|派头|架子)|[^，。！？\\r\\n]{2,10}的?(?:派头|威风|架子)荡然无存|憋了[^，。！？\\r\\n]{1,10}的?(?:那口)?(?:浊气|闷气|恶气)总算吐了?出来|心里头?犯起了?嘀咕",
+      "remedy": "Cut narrator motive-spoonfeeding ('hoping to see him fail / afraid of losing his post / finally exhaled pent-up air'); let concrete posture and props imply motive."
     },
     {
       "id": "rhet_reverse_not_is",
@@ -758,7 +782,15 @@
     "ai_stage_gesture_pingpong",
     "ai_turn_based_npc",
     "ai_scene_teleport_seam",
-    "ai_redundant_modifier_padding"
+    "ai_redundant_modifier_padding",
+    "ai_solo_backstory_dump",
+    "ai_bureaucratic_speech_leak",
+    "ai_camera_prop_parade",
+    "ai_expository_monologue_quote",
+    "ai_commentator_bystander",
+    "ai_trope_awakening_pack",
+    "ai_document_ocr_readout",
+    "ai_theatrical_somatic_staging"
   ],
   "bannedStyleReviewKeywords": [
     "五感",
@@ -799,7 +831,15 @@
     "ai_stage_gesture_pingpong",
     "ai_turn_based_npc",
     "ai_scene_teleport_seam",
-    "ai_redundant_modifier_padding"
+    "ai_redundant_modifier_padding",
+    "ai_solo_backstory_dump",
+    "ai_bureaucratic_speech_leak",
+    "ai_camera_prop_parade",
+    "ai_expository_monologue_quote",
+    "ai_commentator_bystander",
+    "ai_trope_awakening_pack",
+    "ai_document_ocr_readout",
+    "ai_theatrical_somatic_staging"
   ],
   "outlineCopy": {
     "minRunChars": 16,
@@ -860,6 +900,7 @@
     "clauseSplitter": "[,，;；:：]",
     "maxDelayedClauses": 4,
     "maxSameOpening": 3,
+    "maxActorRollCall": 5,
     "streakKinds": [
       "delayed",
       "subjectless",
@@ -1094,5 +1135,164 @@
     "windowHan": 380,
     "maxOpeningDialogueDroughtHan": 450,
     "conflictSignalPattern": "拍|擂|砸|敲|撞|踹|喝道|厉声|暴毙|横死|尸|血|杀|毒|剑|刀|枪|警|炸|逃|死|危|破|碎|灭口|退婚|辞退|停职|被捕|夺|抢|逼|撕|撬|扣死|封账|作废|霸占|截留"
+  },
+  "clicheArchetypeNames": {
+    "overusedClusterMinHits": 2,
+    "stereotypeSuffixes": [
+      "耀祖",
+      "光宗",
+      "招娣",
+      "盼娣",
+      "引娣",
+      "来娣",
+      "翠花",
+      "富贵",
+      "桂芬",
+      "淑芬",
+      "狗剩",
+      "如烟",
+      "傲天",
+      "日天",
+      "霸天"
+    ],
+    "overusedFullNames": [
+      "林默",
+      "陈默",
+      "陆沉",
+      "沈默",
+      "苏晚",
+      "林晚",
+      "顾言深",
+      "沈清秋",
+      "苏婉儿",
+      "林婉儿",
+      "柳如烟",
+      "白若雪",
+      "林辰",
+      "叶辰",
+      "萧辰",
+      "楚风",
+      "陈卫东",
+      "陈建国",
+      "陈建军",
+      "王建国",
+      "李建国",
+      "张建军",
+      "林小满",
+      "苏念"
+    ]
+  },
+  "dialogueBureaucraticGuard": {
+    "officialFormTitlePattern": "《[^》\\r\\n]{5,}(?:审批表|申请表|登记表|核定表|通知书|决定书|协议书|管理办法|实施细则|暂行规定|若干规定|试行办法|条例|通告|名单)》",
+    "policyDocNumberPattern": "(?:(?:国发|省发|市发|局发|部发|厂发|委发)[零〇一二三四五六七八九十百0-9]{1,5}|[零〇一二三四五六七八九十百0-9]{2,5})号(?:文件|通知|通告|批文|决定|规定|纪要)",
+    "archivalJargonPattern": "本人签收原件|日常便章|公章备案|归档备查|行政审批流程|履行告知义务|不予受理通知",
+    "semicolonSpeechPattern": "(?:[；;][^”」』\\r\\n]{4,}[；;]|(?:一是|第一|其一)[^”」』\\r\\n]{3,}[；;])"
+  },
+  "empiricalStructureGuards": {
+    "documentOcrSlotPattern": "(?:上面那张是[\\p{Script=Han}]{2,12}(?:表|单|条|帖|书|契|证)|(?:姓名|名字|病人|户主|欠户|去向)(?:一栏)?(?:倒是)?(?:填着|填的|写着|写上)|(?:[\\p{Script=Han}]{1,6}栏|那一栏|第一栏|第二栏|上头|底下|最底下|下方|左上角|右上角|左下角|右下角|正面|背面|末尾|页脚|条子(?:最)?底下|后头(?:还)?)[^。！？!?\\r\\n]{0,18}(?:填着|填的|写着|写上|印着|列着|注着|注明|括了|括着|圈了|圈着|批了|批着)(?:一行(?:小)?字)?|(?:拿|用)[\\p{Script=Han}]{1,5}笔(?:圈了|括了|批了|写了)一行(?:小)?字)",
+    "documentOcrFrontBackPattern": "正面[^。！？\\r\\n]{0,16}(?:印着|写着|刻着|填着)[\\s\\S]{1,80}背面[^。！？\\r\\n]{0,16}(?:印着|写着|刻着|签着|留着)",
+    "characterCardPrefixPattern": "(?:[一二三四五六七八九十百两0-9]{1,3}来?岁|[二三四五六七八]十(?:来岁|多岁|出头|上下|开外)|年近[三四五六七八]十|年过[三四五六七八]十)的?(?:妹妹|弟弟|姐姐|哥哥|堂弟|堂兄|堂哥|堂姐|堂妹|表弟|表哥|表兄|表姐|表妹|侄子|侄女|外甥|闺女|女儿|儿子|孙子|孙女|妻子|丈夫|父亲|母亲|师兄|师姐|师弟|师妹|师父|师叔|师伯|徒弟|掌柜|管事|执事|长老|宗主|掌门|港商|客商|商人|老板|富商|厂长|副厂长|主任|科长|股长|组长|书记|干事|队长|警官|法医|总裁|总监|经理|教授|大夫|郎中|老汉|妇人|老妇|汉子|青年|少年|少女)",
+    "characterCardPostfixPattern": "[\\p{Script=Han}]{2,6}(?:[二三四五六七八]十(?:出头|来岁|上下|多岁|开外))[，,]\\s*(?:留着|穿着|穿一身|身穿|披着|戴着)",
+    "splitContrastPattern": "(?:根本不是|并不是|并非|绝非)[^。！？!?\\r\\n]{2,24}。\\s*(?:而)?是[^。！？!?\\r\\n]{2,36}|(?:并没有|没有)[^。！？!?\\r\\n，,]{1,14}。\\s*只是[^。！？!?\\r\\n]{2,36}",
+    "soloClueMutterPattern": "[“「『][^”」』\\r\\n]{1,12}(?:……|\\.{3,}|？|\\?)[”」』]\\s*[^。！？!?\\r\\n“”「」『』]{0,18}(?:屏住(?:了)?呼吸|屏住气|指尖发凉|手脚发凉|心头一[跳震凛紧]|心里咯噔|瞳孔|喃喃|低喃|失神|倒吸)"
+  },
+  "councilConfig": {
+    "blindInstruction": "你正在参与一场完全独立的单章盲审会诊。你没有看到作者的大纲意图，也严禁迎合或客套。所有指出问题的条目（error/warning）必须从待审正文中逐字复制真实原句片段填入 quote 字段（不得改一字或加省略号），严禁要求“增加五感描写、丰富形容词、升级动词、增强感染力”等八股文风辞藻，只输出严格合法的 JSON。",
+    "roles": [
+      {
+        "id": "veteran_bookworm",
+        "title": "十年挑剔老书虫",
+        "persona": "阅文无数的付费老读者，对降智蠢洞、强行送人头、会计流水账算小钱、强行煽情零容忍。",
+        "focusCategories": [
+          "character_logic_suicide",
+          "decision_logic",
+          "causal_motivation",
+          "reader_disbelief",
+          "reader_drop",
+          "reader_filler_skim"
+        ],
+        "checklist": [
+          "主角是否做出了自毁筹码、当众暴露底牌或撕毁唯一物证的降智举动？",
+          "反派是否在毫无利益遮羞布的情况下像脸谱化工具人一样送把柄？",
+          "是否存在连算三四笔细碎家底账、原地重复同一危机却不推进局势的水文段？"
+        ]
+      },
+      {
+        "id": "era_craft_factchecker",
+        "title": "时代与行业硬核考据派",
+        "persona": "熟悉年代制度、器物工艺与现场物理尺度的考据审校，专抓断代穿帮与外行写内行露怯。",
+        "focusCategories": [
+          "reader_register_clash",
+          "tool_causality_mismatch",
+          "physics_geometry_contradiction",
+          "plot_continuity",
+          "character_state"
+        ],
+        "checklist": [
+          "器物、证件、票据、制度称谓与物价标尺是否出现跨时代或跨题材穿帮？",
+          "专业手艺、阵法或器械操作是否像外行拼凑（工具用错行当、工序因果颠倒）？",
+          "房间动线、时间跨度、在场人数与视野边界是否存在物理矛盾？"
+        ]
+      },
+      {
+        "id": "mother_tongue_editor",
+        "title": "母语说书腔审校编辑",
+        "persona": "专注真人母语口述节奏的文字编辑，专抓大模型工坊腔、静态背履历、引号内背说明书、解说员路人捧哏与微距道具走秀。",
+        "focusCategories": [
+          "ai_trope_awakening_pack",
+          "ai_document_ocr_readout",
+          "ai_theatrical_somatic_staging",
+          "ai_solo_backstory_dump",
+          "ai_bureaucratic_speech_leak",
+          "ai_expository_monologue_quote",
+          "ai_commentator_bystander",
+          "ai_camera_prop_parade",
+          "ai_as_you_know_dialogue",
+          "ai_stage_gesture_pingpong",
+          "reader_dialogue_awkward"
+        ],
+        "checklist": [
+          "开篇是否套用“猛地睁眼+生理苦味/头疼+盯遗物发怔+一句话总结上辈子几十年履历穿回某年某月”四件套（ai_trope_awakening_pack），或在无即时危险的空屋里连排旁白倾倒背景（ai_solo_backstory_dump，孤身险境潜行/死斗除外）？",
+          "是否落入高危戏剧悬疑摆拍腔（ai_theatrical_somatic_staging）：用句号硬劈开“根本不是A。是B。/ 并没有A。只是B。”，无人对话时角色独自把线索词念出声配“屏住呼吸/指尖发凉/冷汗滑落/咬后槽牙”，或用“穿堂风吹纸响/雪白车灯掠过/发动机声由远及近”做电影音效灯光转场？",
+          "旁白是否像扫描仪逐栏播报单据或名片正反面（ai_document_ocr_readout），角色是否在单轮长台词里背诵完备因果说明书（ai_expository_monologue_quote），或让围观路人排队报数当解说员（ai_commentator_bystander），或台词前堆砌三连生理导引串与微距道具走秀（ai_camera_prop_parade）？"
+        ]
+      },
+      {
+        "id": "buyout_signing_chief",
+        "title": "网文平台买量签约主编",
+        "persona": "手握黄金三章留存漏斗数据的平台主编，只看首屏抓力、恨点压迫、反击爽感兑现与章尾追读钩子。",
+        "focusCategories": [
+          "signing_mundane_hook",
+          "signing_promise_delay",
+          "signing_spoiler_leak",
+          "signing_weak_empathy",
+          "signing_flat_pacing",
+          "signing_strong_hook"
+        ],
+        "checklist": [
+          "前 300-500 字是否立刻切入当面冲突或生存倒计时，而非慢吞吞洗漱看景？",
+          "本章核心压迫是否在章中形成实打实的筹码反转与当场兑现，而非嘴炮记账？",
+          "章末最后三段是否留下紧迫的外部危机或硬倒计时钩子？"
+        ]
+      },
+      {
+        "id": "cold_first_reader",
+        "title": "零背景首刷冷读者",
+        "persona": "完全没看过大纲与人物表的新读者，用快速滑动手机屏幕的习惯检验信息清晰度与主语指代。",
+        "focusCategories": [
+          "cold_reader_scale_blind",
+          "cold_reader_term_blind",
+          "cold_reader_stakes_blind",
+          "reader_confused",
+          "reader_exposition_drag",
+          "reader_hooked"
+        ],
+        "checklist": [
+          "首次出场的人物关系、行话专名与数字筹码（多大一笔钱、什么后果）不看设定集能否一眼看懂？",
+          "多人对话与连续动作中是否有主语省略不当导致分不清谁在说话、谁在拿东西？",
+          "哪一处真实细节或反击台词最让人眼前一亮想继续往下翻（可用 reader_hooked 记录）？"
+        ]
+      }
+    ]
   }
 }
