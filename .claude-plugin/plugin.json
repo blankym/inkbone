@@ -1,0 +1,21 @@
+{
+  "name": "inkbone",
+  "version": "3.1.0",
+  "description": "Zero-dependency Chinese long-form fiction engineering suite: living spoiler-safe ledger, 4-layer rule engine, 5-role blind reader council, byte-locked green patching, personal craft cards, and stdio MCP server.",
+  "skills_root": "skills",
+  "entrypoints": [
+    "inkbone"
+  ],
+  "mcpServers": {
+    "inkbone": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "inkbone",
+        "mcp"
+      ]
+    }
+  },
+  "repository": "https://github.com/blankym/inkbone",
+  "license": "MIT"
+}

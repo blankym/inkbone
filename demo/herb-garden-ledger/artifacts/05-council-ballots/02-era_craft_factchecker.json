@@ -1,0 +1,17 @@
+{
+  "roleId": "era_craft_factchecker",
+  "items": [
+    {
+      "category": "reader_register_clash",
+      "quote": "寅时十刻之前，把东渠底下的符拔干净。",
+      "description": "古代十二时辰制每时辰仅八刻，“寅时十刻”属于典型历法穿帮。",
+      "fix": "改为“卯时之前”或合规刻数（如寅时七刻）。"
+    },
+    {
+      "category": "physics_geometry_contradiction",
+      "quote": "陆青摸了摸怀里剩下的下品灵石（余12块）",
+      "description": "正文内残留括号账本注记与加粗星号，破坏沉浸感。",
+      "fix": "删除括号注记，将余额移入 ledger.json 的 resourceDeltas。"
+    }
+  ]
+}

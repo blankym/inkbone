@@ -17,10 +17,13 @@ export const PUBLIC_ITEMS = [
   "CONTRIBUTING.md",
   "CHANGELOG.md",
   "package.json",
+  ".claude-plugin",
+  ".codex-plugin",
   ".github",
   "bin",
   "src",
   "configs",
+  "demo",
   "docs",
   "editors/vscode-inkbone",
   "evals",
@@ -33,6 +36,7 @@ export const PUBLIC_ITEMS = [
   "benchmarks/eval-set",
   "benchmarks/zhuque-calibration",
   "benchmarks/public-report.md",
+  "benchmarks/serial-ablation-report.md",
   "benchmarks/shoushi-wenxian/README.md",
   "benchmarks/shoushi-wenxian/manifest.json",
   "benchmarks/shoushi-wenxian/project-rules.json",
@@ -59,11 +63,15 @@ export const PUBLIC_GITIGNORE = [
   "",
 ].join("\n");
 
+function toPosixRel(relPath) {
+  return String(relPath || "").replace(/\\/gu, "/");
+}
+
 function listFiles(base, rel = "") {
   const abs = path.join(base, rel);
   if (!fs.existsSync(abs)) return [];
   const stat = fs.statSync(abs);
-  if (stat.isFile()) return SKIP_NAMES.has(path.basename(rel)) ? [] : [rel];
+  if (stat.isFile()) return SKIP_NAMES.has(path.basename(rel)) ? [] : [toPosixRel(rel)];
   const out = [];
   for (const entry of fs.readdirSync(abs).sort()) {
     if (SKIP_NAMES.has(entry) || entry === "_reviews") continue;
@@ -127,7 +135,7 @@ export function checkPublic(outDir) {
       if (entry === ".git" || entry === ".DS_Store") continue;
       const childRel = path.join(rel, entry);
       if (fs.statSync(path.join(out, childRel)).isDirectory()) walk(childRel);
-      else if (!expected.has(childRel)) unexpected.push(childRel);
+      else if (!expected.has(toPosixRel(childRel))) unexpected.push(toPosixRel(childRel));
     }
   };
   walk();

@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "summary": {
+    "error": 0,
+    "warning": 1
+  },
+  "stats": {
+    "chapterCount": 5,
+    "latestChapter": 3,
+    "characterCount": 4,
+    "activeForeshadowingCount": 0,
+    "overdueForeshadowingCount": 0,
+    "knowledgeCount": 1
+  },
+  "issues": [
+    {
+      "code": "CHAPTER_NUMBER_GAP",
+      "severity": "warning",
+      "gaps": [
+        [
+          4,
+          11
+        ]
+      ],
+      "detail": "Missing chapter range(s): 4-11"
+    }
+  ]
+}

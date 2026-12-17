@@ -1,0 +1,181 @@
+{
+  "version": "1.0.0",
+  "defaultMode": "daily-fast",
+  "stateValues": ["inherit", "off", "auto", "on"],
+  "settingDefs": [
+    {
+      "key": "withAnchor",
+      "group": "generation",
+      "labelZh": "三层口述节奏锚点",
+      "labelEn": "3-Layer Oral Cadence Anchors",
+      "costZh": "0 额外调用（仅 packet 注入）",
+      "descZh": "写前在 packet 中自动挂载题材主锚点、4 场景态微锚点与本书零剧透声纹。"
+    },
+    {
+      "key": "withCards",
+      "group": "generation",
+      "labelZh": "个人技法卡检索注入",
+      "labelEn": "Personal Craft Card Lookup",
+      "costZh": "0 额外调用（按场景标签本地检索）",
+      "descZh": "从个人库或项目库（~/.inkbone/cards 或 .inkbone/cards）按当前场景标签附带复用技法卡。"
+    },
+    {
+      "key": "aigcGuard",
+      "group": "audit",
+      "labelZh": "离线 280 字滑窗结构报警",
+      "labelEn": "Offline 280-Han Structural Alarm",
+      "costZh": "0 Token（纯本地确定性扫描）",
+      "descZh": "检查连续夹心对话、引号皮说明书、公文腔与删的反弹，报警清零即停。"
+    },
+    {
+      "key": "goldenThree",
+      "group": "audit",
+      "labelZh": "黄金三章首屏留存门禁",
+      "labelEn": "Golden-Three Opening Gate",
+      "costZh": "0 Token（仅建议前 3 章开启）",
+      "descZh": "核查前 380 字是否具备即时冲突或对白切口，防止慢热背景铺垫。"
+    },
+    {
+      "key": "signingGuard",
+      "group": "audit",
+      "labelZh": "买量首章签约审稿尺",
+      "labelEn": "Commercial Signing Guard",
+      "costZh": "0 Token（七猫/番茄首三章专用）",
+      "descZh": "检查前 220 字危机冷启动、前 500 字恨点负资产、防面板泄底与简介卖点兑现。"
+    },
+    {
+      "key": "councilReview",
+      "group": "review",
+      "labelZh": "五路独立盲审会诊团",
+      "labelEn": "5-Role Blind Reader Council",
+      "costZh": "+5 次轻量盲审调用（高价值章按需）",
+      "descZh": "老书虫/考据派/母语编辑/买量主编/新读者独立产票，经逐字引文防幻觉核验后聚类成 P0/P1/P2 手术单。"
+    },
+    {
+      "key": "lockGreen",
+      "group": "rewrite",
+      "labelZh": "字节级锁绿局部窗口回拼",
+      "labelEn": "Byte-Locked Window Patching",
+      "costZh": "显著减少全章重写 Token 与误改风险",
+      "descZh": "锁死稳态好段，仅对命中的窄窗口输出局部补丁并字节级无损回拼。"
+    },
+    {
+      "key": "autoDraftSettle",
+      "group": "ledger",
+      "labelZh": "零 Token 半自动写后结算",
+      "labelEn": "Zero-Token Settlement Draft",
+      "costZh": "0 Token 预填字数/角色/期初余额",
+      "descZh": "定稿后先跑 draft-settle 自动算准字数与资源余额，补填 <=60 字摘要即可合账。"
+    },
+    {
+      "key": "strictAudit",
+      "group": "audit",
+      "labelZh": "严格模式（Warning 也阻断）",
+      "labelEn": "Strict Mode (Warnings Block)",
+      "costZh": "仅建议投稿终检前手动开启",
+      "descZh": "将普通文风提示同样升级为非零退出码；日常连载建议关闭，避免过度机械修改。"
+    }
+  ],
+  "modes": {
+    "daily-fast": {
+      "id": "daily-fast",
+      "track": "A",
+      "labelZh": "日常日更轻盈档",
+      "labelEn": "Daily Serial Fast (Track A)",
+      "badgeZh": "推荐默认 · 2 次调用/章",
+      "summaryZh": "常规连载平推章首选：写前带节奏锚点，写完跑本地硬检与半自动结算，省 Token 不掉账。",
+      "costNoteZh": "单章约 2 次核心 LLM 调用（成稿 + 轻修/补摘要），全部确定性检查 0 Token。",
+      "settings": {
+        "withAnchor": "on",
+        "withCards": "auto",
+        "aigcGuard": "on",
+        "goldenThree": "off",
+        "signingGuard": "off",
+        "councilReview": "off",
+        "lockGreen": "auto",
+        "autoDraftSettle": "on",
+        "strictAudit": "off"
+      }
+    },
+    "golden-three-buyout": {
+      "id": "golden-three-buyout",
+      "track": "B",
+      "labelZh": "黄金三章买量冲签档",
+      "labelEn": "Golden-Three Signing (Track B)",
+      "badgeZh": "开书前 3 章专用",
+      "summaryZh": "七猫/番茄内投首三章重装防线：开启买量签约尺、首屏留存门禁、五路盲审会诊与字节级锁绿。",
+      "costNoteZh": "显著增加审读与局部手术投入，但严格限定在前 3 章与大纲简介兑现节点。",
+      "settings": {
+        "withAnchor": "on",
+        "withCards": "on",
+        "aigcGuard": "on",
+        "goldenThree": "on",
+        "signingGuard": "on",
+        "councilReview": "on",
+        "lockGreen": "on",
+        "autoDraftSettle": "on",
+        "strictAudit": "off"
+      }
+    },
+    "climax-polish": {
+      "id": "climax-polish",
+      "track": "B",
+      "labelZh": "卷末高潮重装精修档",
+      "labelEn": "Arc Climax Deep Polish (Track B)",
+      "badgeZh": "大高潮 / 卷末章",
+      "summaryZh": "核心转折与卷末大战启用五路独立盲审与字节级锁绿精修，同时关闭仅针对第 1 章的买量开篇规则。",
+      "costNoteZh": "相比日常档增加五路盲审与窗口级局部手术，守住关键名场面张力与伏笔回收。",
+      "settings": {
+        "withAnchor": "on",
+        "withCards": "on",
+        "aigcGuard": "on",
+        "goldenThree": "off",
+        "signingGuard": "off",
+        "councilReview": "on",
+        "lockGreen": "on",
+        "autoDraftSettle": "on",
+        "strictAudit": "off"
+      }
+    },
+    "legacy-takeover": {
+      "id": "legacy-takeover",
+      "track": "A",
+      "labelZh": "存量百章接管体检档",
+      "labelEn": "Legacy Book Takeover",
+      "badgeZh": "半截书稿建账",
+      "summaryZh": "面向已有几十上百章的存量书稿：侧重角色挖掘建账、分批回填摘要、增量体检与分卷封账。",
+      "costNoteZh": "优先用零 Token 脚本扫出硬伤与跨章回声，不强行重写已稳定旧章节。",
+      "settings": {
+        "withAnchor": "auto",
+        "withCards": "auto",
+        "aigcGuard": "auto",
+        "goldenThree": "off",
+        "signingGuard": "off",
+        "councilReview": "off",
+        "lockGreen": "on",
+        "autoDraftSettle": "on",
+        "strictAudit": "off"
+      }
+    },
+    "quick-clean": {
+      "id": "quick-clean",
+      "track": "quick",
+      "labelZh": "单章救急零账本快修档",
+      "labelEn": "Quick Zero-Ledger Fix",
+      "badgeZh": "不建台账 · 30 秒快检",
+      "summaryZh": "只丢来一段或单章救急去 AI 味、修标点和语域串味，不强制初始化 novel.json 或台账。",
+      "costNoteZh": "极低开销：仅运行 normalize + audit + 局部行号微修，零额外流程负担。",
+      "settings": {
+        "withAnchor": "off",
+        "withCards": "off",
+        "aigcGuard": "on",
+        "goldenThree": "off",
+        "signingGuard": "off",
+        "councilReview": "off",
+        "lockGreen": "off",
+        "autoDraftSettle": "off",
+        "strictAudit": "off"
+      }
+    }
+  }
+}

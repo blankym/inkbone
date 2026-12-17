@@ -1,0 +1,66 @@
+{
+  "chapterNumber": 1,
+  "title": "夜叩东渠",
+  "hanCount": 607,
+  "coreSummary": "",
+  "summaryMaxHan": 60,
+  "requiredAnchors": [
+    "外门铁牌",
+    "铜符"
+  ],
+  "futureForbiddenTerms": [
+    "幽冥丹"
+  ],
+  "activeCharacters": [
+    "陆青",
+    "孙岳",
+    "老赵"
+  ],
+  "characterUpdates": {
+    "陆青": {
+      "location": "外门东渠茅棚",
+      "status": "active",
+      "physicalState": "右虎口旧茧裂开，无内伤"
+    },
+    "孙岳": {
+      "location": "外门执事堂",
+      "status": "active",
+      "physicalState": "炼气六层，完好"
+    },
+    "老赵": {
+      "location": "乱葬岗",
+      "status": "deceased",
+      "physicalState": "已故"
+    }
+  },
+  "resourceDeltas": {
+    "下品灵石": {
+      "before": 12,
+      "delta": 0,
+      "after": 12,
+      "note": ""
+    },
+    "旧药露": {
+      "before": 3,
+      "delta": 0,
+      "after": 3,
+      "note": ""
+    }
+  },
+  "foreshadowingCandidates": [
+    {
+      "id": "fs_ch1_copper_token",
+      "source": "foreshadowing",
+      "clue": "铜符",
+      "anchorTerm": "铜符",
+      "plantedChapter": 1,
+      "targetChapter": null,
+      "mustResolveByChapter": 3,
+      "dueNow": false,
+      "matchedInProse": true,
+      "suggestedStatus": "paid_off"
+    }
+  ],
+  "foreshadowingUpdates": [],
+  "knowledgeUpdates": []
+}

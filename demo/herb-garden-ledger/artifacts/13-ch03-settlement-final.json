@@ -1,0 +1,57 @@
+{
+  "chapterNumber": 3,
+  "title": "堂前对账",
+  "coreSummary": "执事堂上陆青抛出泥样、丹房丙字铜符与铜钉泥印逼倒孙岳，破格转正领五灵石，瞥见周管事私藏铜符入暗门。",
+  "requiredAnchors": [
+    "铜符",
+    "周管事"
+  ],
+  "futureForbiddenTerms": [
+    "幽冥丹"
+  ],
+  "characterUpdates": {
+    "陆青": {
+      "location": "执事堂门外青石阶",
+      "status": "active",
+      "physicalState": "炼气三层，完好",
+      "inventory": [
+        "断柄铁铲",
+        "旧药露两滴",
+        "下品灵石十七块"
+      ]
+    },
+    "孙岳": {
+      "location": "停职闭门思过",
+      "status": "active",
+      "physicalState": "眼角红肿，停职半月"
+    },
+    "周管事": {
+      "location": "执事堂后堂暗门",
+      "status": "active",
+      "physicalState": "收走半枚丹房丙字铜符，动向可疑"
+    }
+  },
+  "resourceDeltas": {
+    "下品灵石": {
+      "before": 12,
+      "delta": 5,
+      "after": 17,
+      "note": "周管事赏赐转正灵石五块"
+    },
+    "旧药露": {
+      "before": 2,
+      "delta": 0,
+      "after": 2,
+      "note": "本章未消耗"
+    }
+  },
+  "foreshadowingUpdates": [
+    {
+      "id": "fs_ch1_copper_token",
+      "status": "paid_off",
+      "resolvedChapter": 3,
+      "note": "第 3 章执事堂亮出丹房丙字铜符逼退孙岳，并引出周管事暗门私藏新钩子"
+    }
+  ],
+  "knowledgeUpdates": []
+}

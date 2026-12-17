@@ -199,8 +199,8 @@ test("default audit keeps cadence telemetry as info while --aigc-guard escalates
   assert.ok(guardedAudit.violations.some((v) => v.code === "AIGC_WINDOW_RISK"));
 });
 
-test("MCP server exposes 18 tools and 11 prompts including draft-settle, council, green-lock, signing, ear-review, rename, rewrite-guard & seal-volume on v3.0.0", () => {
-  assert.equal(MCP_TOOLS.length, 18);
+test("MCP server exposes 20 tools and 11 prompts including cards, prefs, draft-settle, council, green-lock, signing, ear-review, rename, rewrite-guard & seal-volume on v3.1.0", () => {
+  assert.equal(MCP_TOOLS.length, 20);
   assert.equal(MCP_PROMPTS.length, 11);
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_aigc_check"));
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_signing_check"));
@@ -211,6 +211,8 @@ test("MCP server exposes 18 tools and 11 prompts including draft-settle, council
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_council_merge"));
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_lock_green"));
   assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_draft_settle"));
+  assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_cards"));
+  assert.ok(MCP_TOOLS.some((t) => t.name === "inkbone_prefs"));
   assert.ok(MCP_PROMPTS.some((p) => p.name === "inkbone/signing-editor"));
   assert.ok(MCP_PROMPTS.some((p) => p.name === "inkbone/human-ear-reviewer"));
   assert.ok(MCP_PROMPTS.some((p) => p.name === "inkbone/reader-council"));
@@ -221,7 +223,7 @@ test("MCP server exposes 18 tools and 11 prompts including draft-settle, council
     method: "initialize",
     params: { protocolVersion: "2024-11-05" },
   });
-  assert.equal(initReply.result.serverInfo.version, "3.0.0");
+  assert.equal(initReply.result.serverInfo.version, "3.1.0");
 
   const sssPair = calibrationSamples.pairs[0];
   const callReply = handleMcpMessage({
@@ -266,7 +268,7 @@ test("CLI version and aigc-check command work end-to-end", () => {
   const verOut = execFileSync(process.execPath, [cliPath, "--version"], {
     encoding: "utf8",
   }).trim();
-  assert.equal(verOut, "inkbone 3.0.0");
+  assert.equal(verOut, "inkbone 3.1.0");
 
   const evalSeedDir = path.resolve(rootDir, "benchmarks/eval-set");
   if (fs.existsSync(evalSeedDir)) {
@@ -484,7 +486,7 @@ test("VS Code extension v2.3.0 manifest and buildEditorDiagnostics honor explici
   const vsPkg = JSON.parse(
     fs.readFileSync(path.resolve(rootDir, "editors/vscode-inkbone/package.json"), "utf8")
   );
-  assert.equal(vsPkg.version, "3.0.0");
+  assert.equal(vsPkg.version, "3.1.0");
   const props = vsPkg.contributes.configuration.properties;
   assert.equal(props["inkbone.subgenre"].type, "string");
   assert.equal(props["inkbone.goldenThree"].type, "boolean");

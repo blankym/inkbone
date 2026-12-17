@@ -1,4 +1,4 @@
-// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(18) + Prompts(11) + Resources(11) 三件套
+// 零第三方依赖 MCP Server（JSON-RPC 2.0 over stdio），完整实现 Tools(20) + Prompts(11) + Resources(12) 三件套
 // 自动兼容 NDJSON 与 Content-Length 两种帧协议
 import fs from "node:fs";
 import path from "node:path";
@@ -53,11 +53,25 @@ import {
   applyGreenLockPatches,
   formatGreenLockMarkdown,
 } from "./green-lock-planner.mjs";
+import {
+  loadCardLibraries,
+  queryCraftCards,
+  saveCraftCard,
+  setDefaultCraftCard,
+  removeCraftCard,
+  formatCraftCardsMarkdown,
+} from "./card-library.mjs";
+import {
+  loadWorkflowPresetsConfig,
+  listWorkflowModes,
+  resolveEffectivePreferences,
+  saveWorkflowPreferences,
+} from "./workflow-presets.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
 const rootDir = path.resolve(path.dirname(currentFile), "..");
 const pkgPath = path.resolve(rootDir, "package.json");
-const SERVER_VERSION = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version || "3.0.0";
+const SERVER_VERSION = JSON.parse(fs.readFileSync(pkgPath, "utf8")).version || "3.1.0";
 const SUPPORTED_PROTOCOL_VERSION = "2024-11-05";
 
 // 11 个阶段提示词清单（暴露为 MCP Prompts，传入 genre 时自动挂载对应流派剧本卡）
@@ -190,6 +204,13 @@ const RESOURCE_ENTRIES = [
     mimeType: "text/markdown",
     file: "resources/bad_vs_good_cases.md",
   },
+  {
+    uri: "inkbone://craft/cli-cheatsheet",
+    name: "InkBone CLI, Cards & Workflow Presets Cheatsheet",
+    description: "On-demand reference for all InkBone CLI commands, ledger hard-guard fields, personal craft card library, and workflow modes.",
+    mimeType: "text/markdown",
+    file: "resources/cli_cheatsheet.md",
+  },
 ];
 
 export const MCP_RESOURCES = RESOURCE_ENTRIES.map(({ uri, name, description, mimeType }) => ({
@@ -239,6 +260,9 @@ export const MCP_TOOLS = [
         },
         genre: { type: "string", description: "Optional genre id for cadence anchor resolution" },
         subgenre: { type: "string", description: "Optional subgenre id for cadence anchor resolution" },
+        withCards: { type: "boolean", description: "Attach matching personal/project craft cards from ~/.inkbone/cards and .inkbone/cards" },
+        cardSceneTag: { type: "string", description: "Optional sceneTag filter when withCards is enabled (e.g. cold_open, clash_banter)" },
+        projectDir: { type: "string", description: "Optional project directory for project-scoped craft cards" },
       },
       required: ["chapter"],
     },
@@ -619,6 +643,52 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "inkbone_cards",
+    description:
+      "Query, list, add, set-default, or remove copyright-safe personal & project craft cards stored outside the skill directory (~/.inkbone/cards and .inkbone/cards).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["list", "query", "add", "set-default", "remove"],
+          description: "Operation to perform (default query)",
+        },
+        projectDir: { type: "string", description: "Optional novel project directory" },
+        userHomeDir: { type: "string", description: "Optional override for user ~/.inkbone directory" },
+        scope: { type: "string", enum: ["project", "user"], description: "Target scope for add/set-default/remove" },
+        sceneTag: { type: "string", description: "Scene tag filter or default slot (e.g. cold_open, clash_banter)" },
+        genre: { type: "string", description: "Optional genre filter" },
+        query: { type: "string", description: "Optional keyword search text" },
+        limit: { type: "number", description: "Max returned cards (default 5)" },
+        cardId: { type: "string", description: "Card id for set-default or remove" },
+        card: { type: "object", description: "Craft card JSON object for action=add" },
+        replace: { type: "boolean", description: "Replace existing defaults for sceneTag when action=set-default" },
+        format: { type: "string", enum: ["json", "md"], description: "Output format (default md)" },
+      },
+    },
+  },
+  {
+    name: "inkbone_prefs",
+    description:
+      "List built-in InkBone workflow preset modes (daily-fast, golden-three-buyout, climax-polish, legacy-takeover, quick-clean), resolve effective user/project preferences, or save preference overrides outside the skill directory.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["list", "resolve", "save"],
+          description: "Operation to perform (default resolve)",
+        },
+        projectDir: { type: "string", description: "Optional novel project directory" },
+        userHomeDir: { type: "string", description: "Optional override for user ~/.inkbone directory" },
+        scope: { type: "string", enum: ["user", "project"], description: "Target scope for action=save" },
+        mode: { type: "string", description: "Preset mode id for action=save" },
+        overrides: { type: "object", description: "Optional per-setting override map (inherit|off|auto|on)" },
+      },
+    },
+  },
 ];
 
 // 辅助读取台账对象（支持文件路径或内联对象）
@@ -723,6 +793,16 @@ function executeToolCall(name, rawArgs = {}) {
       genre: gsPacket.genre,
       subgenre: gsPacket.subgenre,
     });
+    if (args.withCards || (typeof args.cardSceneTag === "string" && args.cardSceneTag.trim())) {
+      const cardProjectDir =
+        args.projectDir || (project ? path.dirname(project.path) : ledgerPath ? path.dirname(ledgerPath) : null);
+      const mergedCards = loadCardLibraries({ projectDir: cardProjectDir });
+      packet.personalCraftCards = queryCraftCards(mergedCards, {
+        sceneTag: typeof args.cardSceneTag === "string" ? args.cardSceneTag : "",
+        genre: gsPacket.genre ? String(gsPacket.genre).split(":")[0] : "",
+        limit: 3,
+      });
+    }
     return {
       content: [{ type: "text", text: JSON.stringify(packet, null, 2) }],
       structuredContent: packet,
@@ -1409,6 +1489,121 @@ function executeToolCall(name, rawArgs = {}) {
     return {
       content: [{ type: "text", text: outText }],
       structuredContent: payload,
+    };
+  }
+
+  if (name === "inkbone_cards") {
+    const action = args.action || "query";
+    const projectDir = typeof args.projectDir === "string" && args.projectDir.trim() ? args.projectDir : null;
+    const userHomeDir = typeof args.userHomeDir === "string" && args.userHomeDir.trim() ? args.userHomeDir : null;
+
+    if (action === "list") {
+      const lib = loadCardLibraries({ projectDir, userHomeDir });
+      const text =
+        args.format === "json"
+          ? JSON.stringify(lib, null, 2)
+          : formatCraftCardsMarkdown(lib.cards, "Personal & Project Craft Cards");
+      return { content: [{ type: "text", text }], structuredContent: lib };
+    }
+
+    if (action === "query") {
+      const lib = loadCardLibraries({ projectDir, userHomeDir });
+      const cards = queryCraftCards(lib, {
+        sceneTag: typeof args.sceneTag === "string" ? args.sceneTag : "",
+        genre: typeof args.genre === "string" ? args.genre : "",
+        query: typeof args.query === "string" ? args.query : "",
+        limit: args.limit != null ? Number(args.limit) : 5,
+      });
+      const payload = { count: cards.length, cards };
+      const text =
+        args.format === "json"
+          ? JSON.stringify(payload, null, 2)
+          : formatCraftCardsMarkdown(cards, "Matched Craft Cards");
+      return { content: [{ type: "text", text }], structuredContent: payload };
+    }
+
+    if (action === "add") {
+      if (!args.card || typeof args.card !== "object") {
+        throw new Error("Provide card object when action=add.");
+      }
+      const saved = saveCraftCard(args.card, {
+        scope: args.scope === "user" ? "user" : "project",
+        projectDir,
+        userHomeDir,
+      });
+      return {
+        content: [{ type: "text", text: JSON.stringify(saved, null, 2) }],
+        structuredContent: saved,
+      };
+    }
+
+    if (action === "set-default") {
+      if (!args.cardId) throw new Error("Provide cardId when action=set-default.");
+      const updated = setDefaultCraftCard(args.cardId, {
+        sceneTag: typeof args.sceneTag === "string" ? args.sceneTag : "",
+        scope: args.scope === "user" ? "user" : "project",
+        projectDir,
+        userHomeDir,
+        replace: Boolean(args.replace),
+      });
+      return {
+        content: [{ type: "text", text: JSON.stringify(updated, null, 2) }],
+        structuredContent: updated,
+      };
+    }
+
+    if (action === "remove") {
+      if (!args.cardId) throw new Error("Provide cardId when action=remove.");
+      const removed = removeCraftCard(args.cardId, {
+        scope: args.scope === "user" ? "user" : "project",
+        projectDir,
+        userHomeDir,
+      });
+      return {
+        content: [{ type: "text", text: JSON.stringify(removed, null, 2) }],
+        structuredContent: removed,
+      };
+    }
+
+    throw new Error(`Unsupported inkbone_cards action: ${action}`);
+  }
+
+  if (name === "inkbone_prefs") {
+    const action = args.action || "resolve";
+    const projectDir = typeof args.projectDir === "string" && args.projectDir.trim() ? args.projectDir : null;
+    const userHomeDir = typeof args.userHomeDir === "string" && args.userHomeDir.trim() ? args.userHomeDir : null;
+
+    if (action === "list") {
+      const modes = listWorkflowModes(loadWorkflowPresetsConfig());
+      const payload = { modes };
+      return {
+        content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+        structuredContent: payload,
+      };
+    }
+
+    if (action === "save") {
+      const saved = saveWorkflowPreferences(
+        {
+          ...(args.mode ? { mode: args.mode } : {}),
+          ...(args.overrides ? { overrides: args.overrides } : {}),
+        },
+        {
+          scope: args.scope === "project" ? "project" : "user",
+          projectDir,
+          userHomeDir,
+        }
+      );
+      return {
+        content: [{ type: "text", text: JSON.stringify(saved, null, 2) }],
+        structuredContent: saved,
+      };
+    }
+
+    const resolved = resolveEffectivePreferences({ projectDir, userHomeDir });
+    return {
+      content: [{ type: "text", text: JSON.stringify(resolved, null, 2) }],
+      structuredContent: resolved,
     };
   }
 

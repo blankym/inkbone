@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.1.0 — 2026-12
+
+### 生态与产品化升级：创作档位偏好台、零版权个人技法卡库、3 章端到端公开 Demo 与多章消融报告（完全向后兼容 v3.0）
+- **跨书创作档位与个人/项目四态偏好继承（`configs/workflow-presets.json` + `src/core/workflow-presets.mjs` + `inkbone prefs` / `inkbone_prefs`）**：
+  - 内置 5 种场景档位（`daily-fast` 日常日更轻盈档、`golden-three-buyout` 黄金三章买量冲签档、`climax-polish` 卷末高潮重装精修档、`legacy-takeover` 存量百章接管体检档、`quick-clean` 单章救急零账本快修档）；
+  - 支持 `inherit / off / auto / on` 四态继承（默认档位 → `~/.inkbone/preferences.json` → 项目 `.inkbone/preferences.json` 或 `novel.json`），个人配置独立于 Skill 安装目录之外，升级不丢偏好。
+- **零版权跨书个人技法卡库（`src/core/card-library.mjs` + `inkbone cards` / `inkbone_cards` + `packet --with-cards`）**：
+  - 支持用户全局（`~/.inkbone/cards/`）与项目级（`.inkbone/cards/`）双层合并与按场景默认卡置顶查询；
+  - 强制防版权外泄门禁：仅允许 `abstract-craft` 抽象技法步骤卡或 `<=320` 汉字的 `self-authored` 作者原创切片，直接拒绝收录第三方小说原文；支持在 `packet --with-cards --card-tag <tag>` 自动注入匹配技法卡。
+- **纯浏览器在线试跑台新增 Tab 5「创作档位配置台与技法卡」（`docs/`）**：
+  - 零上传可视化切换 5 种创作档位与单项四态微调，支持一键同步开关至 Tab 1 单章体检、一键复制推荐 CLI 命令并导出 `novel.json` / `preferences.json`，同时内置实时防版权校验的个人技法卡构建器。
+- **端到端 3 章公开示范工程与可复现多章消融报告（`demo/herb-garden-ledger/` + `benchmarks/serial-ablation-report.md`）**：
+  - 新增 100% 原创古典仙侠 3 章示范工程，公开每一步由真实 CLI 产出的防剧透 `packet`、AI 初稿体检、五路盲审防幻觉合单（100% 拦截编造假引文与“增加五感”越权评语）、字节级锁绿窗口补丁回拼、3 章合账 `ledger.json` 与 100/100（`S`）买量联检报告；
+  - 新增 `scripts/run-serial-eval.mjs` 一键复现多章连载确定性消融对比报告，并明确界定确定性门禁与真人盲读的主观评估边界。
+- **`SKILL.md` 路由瘦身、官方插件清单、分客户端指南与定制双语架构图**：
+  - `skills/inkbone/SKILL.md` 精简为 52 行清晰任务路由器，完整 38 条命令速查下沉至按需读取的 `resources/cli_cheatsheet.md`（同步暴露为第 12 份 MCP Resource `inkbone://craft/cli-cheatsheet`）；
+  - 根目录新增 `.claude-plugin/plugin.json` 与 `.codex-plugin/plugin.json` 插件生态清单，补齐 `docs/getting-started/` 分客户端上手指南、`docs/ARCHITECTURE.md`、`docs/COMMANDS.md` 及中英双语定制 SVG 架构图/双轨工作流图，重写降噪版中英 `README`。
+- **CLI、MCP、跨端同步与 Windows 兼容性修复**：
+  - CLI 扩充至 **38 条命令**；MCP Server 升级至 **20 Tools + 11 Prompts + 12 Resources**；VS Code 扩展同步至 `3.1.0`；
+  - 修复 `scripts/build-docs.mjs` 在 Windows 下因反斜杠路径分隔符导致 `check:docs` 误报的 bug，并优化 `tests/inkbone.test.mjs` 脚手架测试改用系统临时目录避免云盘同步竞争（全量测试扩充至 **116 项**）。
+
 ## 3.0.0 — 2026-12
 
 ### 重大架构升级：说书人母语口述生成、双轨日更黄金快车道、五路盲审会诊团与双阈值窗口级锁绿引擎（完全向后兼容 v2.x）
@@ -8,14 +29,13 @@
   - 新增顶层 `sceneModes` **4 场景态 80–115 字微切片**（`clash_banter` 当面顶牛交锋、`solo_suspense` 孤行静场悬疑、`kinetic_craft_combat` 高烈度死斗与跳帧手艺、`formal_court` 庙堂礼法机锋），并导出 `resolveSceneModeAnchors` / `resolveSceneModeAnchorsFromConfig`，专门治愈大模型写过 2,000 字进入中后段动作或独处幕时锚点效应衰减、滑回“先……再……随后……”SOP 工序说明书的顽疾；
   - `boundary-compiler` 新增 `extractSelfAnchorsFromProse`（接入 CLI `packet --self-anchor <file|dir>` 与 MCP `inkbone_packet` 的 `selfAnchorPaths` / `selfAnchorTexts`）：零额外 LLM 调用，自动从本书前文或代表好章中按 3–4 自然段（120–240 汉字）滑窗抽取**零未解锁剧透词、零单轮 `>=65` 字长说明书引号、零连续 `NNN` 静态墙且句长起伏鲜明**的原书活体声纹切片（最多 2 段：`dialogue_turn` 与 `kinetic_or_solo`），并在台账历史 `coreSummary > 90` 字时自动注入 `styleDriftWarning` 防书面梗概扩写漂移。
 - **跨题材场景弹性分流与“引号皮说明书”实证探针（`01` / `02` / `03` / `09` / `10` v3.0 + `aigc-guard` 纯确定性结构门控）**：
-  - 解除对古典仙侠死斗、规则怪谈/民俗孤行夜探、废土独狼与朝堂奏对等题材的“一刀切强制凑人聊天”过拟合束缚，确立按场景态弹性分流：多人戏把背景藏进当面抢白与打断，独行/死斗戏允许零对白但严禁站桩背履历，必须靠限知感官异变与砍半工序跳帧推进；
-  - 新增多轮受控真值校准的高区分度确定性结构探针，并将 `aigc-guard` 彻底去伪概率化为 100% 确定性结构病灶布尔门控（废除无跨书预测力的线性伪概率公式）：
-    1. `SOLO_OPENING_BACKSTORY_DUMP`（`opening_solo_dump`）与 `STATIC_RETROSPECT_LUMP`（`static_retrospect_lump`）：拦截开篇独角戏背设定及任意位置连续 `>= 3` 段（`>= 220` 汉字）纯叙述静态灵堂/箱屉盘点+触物追忆团块（孤狼高危受阻动作冷开篇自动豁免）；
-    2. `REBIRTH_SYNOPSIS_DECLARATION` 与 `trope_awakening_synopsis`：拦截开篇睁眼发怔背履历四件套、无“睁眼”全知旁白前世几十年履历宣言及“那场噩梦+梦里头家产名额让人哄走”预知梦换皮梗概；
-    3. `DIALOGUE_BUREAUCRATIC_LEAK` 与 `EXPOSITORY_MONOLOGUE_QUOTE`：精准拦截日常引号对白内红头文件号/表头演讲（`historical-court` 默认豁免）及单轮 `>= 75` 汉字堆砌书面因果/量化指标的“披引号皮说明书”；
-    4. `DOCUMENT_OCR_READOUT`、`CHARACTER_CARD_TAGGING`、`STAGE_PREAMBLE_DOMINANCE`、`SPLIT_CONTRAST_SKELETON`、`SOLO_CLUE_MUTTER` 与 `cinematic_trailer_framing`：同源拦截单据名片逐栏扫描播报、限知视角年龄人物卡贴牌、零裸对白的舞台动作冒号垄断、句号硬劈悬疑对比、独处念线索词配生理惊悚词及电影预告片风声车灯转场；
-    5. `lexical_echo_starvation`（`mattr200` + `bigramEcho120`）：识别每句伴随微距道具特写导致的 200 字同义替换过载与局部双字词复现饥饿。
-  - `resources/bad_vs_good_cases.md` 扩充至 16 组对照（新增案例十三至案例十六）。
+  - 解除对古典仙侠死斗、规则怪谈/民俗孤行夜探、废土独狼与朝堂奏对等题材的“一刀切强制凑人聊天”过拟合束缚，确立按场景态弹性分流：多人戏把背景藏进当面抢白与打断，独行/死斗戏允许零对白但严禁站桩背履历，必须靠限知感官异变、物理微阻力与砍半工序跳帧推进；
+  - 新增四项高区分度确定性结构探针，并将 `aigc-guard` 彻底去伪概率化为 100% 确定性结构病灶布尔门控（废除无跨书预测力的线性伪概率公式）：
+    1. `SOLO_OPENING_BACKSTORY_DUMP`（`opening_solo_dump`）：拦截开篇前 900 字连续 `>= 4` 段纯旁白独自背前世/病历单且缺乏即时物理危机或对白交锋的独角戏重灾区；
+    2. `DIALOGUE_BUREAUCRATIC_LEAK`（`dialogue_bureaucratic_leak`）：精准拦截日常引号对白内背诵超长公文书名号表头、红头文件编号、档案书面语及分号排比演讲；
+    3. `EXPOSITORY_MONOLOGUE_IN_QUOTES`（`expository_monologue_quote`）：精准拦截借角色之口单轮连续讲满 `>= 75` 汉字且堆砌 `>= 3` 个书面因果/工序连接词（`因此/之所以/换句话说/首先/其次`）的“披引号皮科普说明书”，并取消引号对 `>= 5` 字修饰砖块硬拼的豁免盲区；
+    4. `lexical_echo_starvation`（`mattr200` + `bigramEcho120`）：识别每句伴随微距道具特写导致的 200 字同义替换过载与局部双字词复现饥饿。
+  - `resources/bad_vs_good_cases.md` 扩充至 14 组对照（新增案例十三「破除开篇独角戏灌设定」、案例十四「剔除台词公文文件号与微距道具走秀」）。
 - **日更 3 步黄金快车道与零 Token 半自动结算草案生成器（`draft-settle` / `inkbone_draft_settle` + 双轨工作流）**：
   - 在 `ledger-manager` 新增 `draftChapterSettlement` 与 `draftSettlementFromFile`（接入 CLI `inkbone draft-settle` 与第 18 个 MCP 工具 `inkbone_draft_settle`，对空章与非法章号严格 Fail-Closed）：自动统计纯净正文有效汉字数 `hanCount`、按首次出现序扫描活跃角色与重唤醒休眠角色（`reawakenedHint` 合账时自动净化剥离）、汇总已封卷种子与前序流水预填每项资源的精确期初余额（`before/after, delta=0`）、提示到期或正文命中的 `foreshadowingCandidates`，并预置 `summaryMaxHan: 60` 硬约束阻断 300 字公文长梗概；
   - 在 `SKILL.md` 与中英 `README` 正式确立**【日常日更 3 步黄金快车道（单章仅 2 次 LLM 调用，零断账）】vs【黄金三章 / 核心高潮重装精修道】**双轨标准工作流。

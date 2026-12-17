@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 530" width="1120" height="530" role="img" aria-label="InkBone 墨骨整体架构图">
+  <defs>
+    <style>
+      .bg { fill: #f7f4ec; }
+      .panel { fill: #fffdf8; stroke: #d8cfc0; stroke-width: 1.5; rx: 12; }
+      .panel-accent { fill: #fdf1ee; stroke: #c96859; stroke-width: 1.5; rx: 12; }
+      .panel-green { fill: #edf7f1; stroke: #5d9c79; stroke-width: 1.5; rx: 12; }
+      .panel-blue { fill: #eef4f9; stroke: #5e88a8; stroke-width: 1.5; rx: 12; }
+      .panel-amber { fill: #fdf6e7; stroke: #c48b35; stroke-width: 1.5; rx: 12; }
+      .pill { fill: #1c1b18; rx: 6; }
+      .pill-red { fill: #b33a2b; rx: 6; }
+      .pill-green { fill: #236846; rx: 6; }
+      .pill-blue { fill: #2d597a; rx: 6; }
+      .h1 { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 21px; font-weight: 700; fill: #1c1b18; }
+      .sub { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 13px; fill: #5e584e; }
+      .title { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 14px; font-weight: 700; fill: #1c1b18; }
+      .body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 12px; fill: #4a453c; }
+      .mono { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 11.5px; fill: #b33a2b; font-weight: 600; }
+      .badge-txt { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .arrow { stroke: #6e675b; stroke-width: 2; fill: none; marker-end: url(#ah); }
+      .arrow-red { stroke: #b33a2b; stroke-width: 2; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah-red); }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6e675b"/>
+    </marker>
+    <marker id="ah-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b33a2b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="530" rx="16"/>
+
+  <!-- Header -->
+  <text class="h1" x="36" y="44">InkBone（墨骨）架构：把「会忘事的生成」与「不会忘事的硬检查」拆开</text>
+  <text class="sub" x="36" y="68">零第三方依赖纯内存内核 · 防剧透活账本 · 四层可定制规则 · 跨书个人偏好与技法卡 · 一核驱动四端</text>
+
+  <!-- Left Column: State & Knowledge -->
+  <rect class="panel" x="36" y="92" width="276" height="270"/>
+  <rect class="pill-blue" x="52" y="108" width="136" height="22"/>
+  <text class="badge-txt" x="62" y="123">不会忘事的状态与资产</text>
+
+  <rect class="panel-blue" x="52" y="142" width="244" height="64"/>
+  <text class="title" x="64" y="163">项目活账本与四层规则</text>
+  <text class="mono" x="64" y="180">novel.json + ledger.json</text>
+  <text class="body" x="64" y="196">通用 → 9 题材 → 6 子流派 → 本书白名单</text>
+
+  <rect class="panel-amber" x="52" y="216" width="244" height="64"/>
+  <text class="title" x="64" y="237">跨书个人偏好与技法卡</text>
+  <text class="mono" x="64" y="254">~/.inkbone/prefs &amp; cards/</text>
+  <text class="body" x="64" y="270">独立于安装目录，升级不丢 · 零版权门禁</text>
+
+  <rect class="panel-green" x="52" y="290" width="244" height="58"/>
+  <text class="title" x="64" y="311">三层节奏锚点与剧本卡</text>
+  <text class="body" x="64" y="328">题材主锚点 + 4 场景态 + 原书活体声纹</text>
+  <text class="body" x="64" y="343">按阶段按需读取，不塞爆上下文</text>
+
+  <!-- Right Main Flow: 5-Stage Chapter Loop -->
+  <rect class="panel" x="336" y="92" width="748" height="270"/>
+  <rect class="pill-red" x="354" y="108" width="176" height="22"/>
+  <text class="badge-txt" x="364" y="123">单章防吃书与精修闭环</text>
+  <text class="sub" x="544" y="124">确定性代码（0 Token）护航每一次 LLM 生成与审改</text>
+
+  <!-- Step 1 -->
+  <rect class="panel-blue" x="354" y="144" width="132" height="122"/>
+  <text class="title" x="366" y="166">1. 写前取包</text>
+  <text class="mono" x="366" y="183">packet</text>
+  <text class="body" x="366" y="203">未揭露真相自动</text>
+  <text class="body" x="366" y="219">[REDACTED]</text>
+  <text class="body" x="366" y="235">注入到期伏笔与</text>
+  <text class="body" x="366" y="251">节奏锚点/技法卡</text>
+
+  <!-- Step 2 -->
+  <rect class="panel-amber" x="502" y="144" width="126" height="122"/>
+  <text class="title" x="514" y="166">2. 分幕起草</text>
+  <text class="mono" x="514" y="183">Stage 1–2</text>
+  <text class="body" x="514" y="203">先排节拍等确认</text>
+  <text class="body" x="514" y="219">按场景态弹性分流</text>
+  <text class="body" x="514" y="235">当面抢白藏设定</text>
+  <text class="body" x="514" y="251">不抄细纲不复述</text>
+
+  <!-- Step 3 -->
+  <rect class="panel-accent" x="644" y="144" width="134" height="122"/>
+  <text class="title" x="656" y="166">3. 硬尺子快检</text>
+  <text class="mono" x="656" y="183">audit / doctor</text>
+  <text class="body" x="656" y="203">剧透 / 诈尸 / 余额</text>
+  <text class="body" x="656" y="219">历法 / 语域 / 主语链</text>
+  <text class="body" x="656" y="235">滑窗结构 &amp; 买量尺</text>
+  <text class="body" x="656" y="251">报警清零即停</text>
+
+  <!-- Step 4 -->
+  <rect class="panel-accent" x="794" y="144" width="134" height="122"/>
+  <text class="title" x="806" y="166">4. 盲审与锁绿</text>
+  <text class="mono" x="806" y="183">council + lock</text>
+  <text class="body" x="806" y="203">五路盲审逐字核引</text>
+  <text class="body" x="806" y="219">拒收假引与雕花腔</text>
+  <text class="body" x="806" y="235">深绿区字节级锁死</text>
+  <text class="body" x="806" y="251">仅改命中窄窗口</text>
+
+  <!-- Step 5 -->
+  <rect class="panel-green" x="944" y="144" width="124" height="122"/>
+  <text class="title" x="956" y="166">5. 半自动合账</text>
+  <text class="mono" x="956" y="183">draft-settle</text>
+  <text class="body" x="956" y="203">0 Token 预填字数</text>
+  <text class="body" x="956" y="219">与精确期初余额</text>
+  <text class="body" x="956" y="235">补 ≤60 字摘要入账</text>
+  <text class="body" x="956" y="251">完结卷一键封账</text>
+
+  <!-- Forward arrows -->
+  <line class="arrow" x1="486" y1="205" x2="500" y2="205"/>
+  <line class="arrow" x1="628" y1="205" x2="642" y2="205"/>
+  <line class="arrow" x1="778" y1="205" x2="792" y2="205"/>
+  <line class="arrow" x1="928" y1="205" x2="942" y2="205"/>
+  <!-- Left to Step 1 -->
+  <line class="arrow" x1="312" y1="205" x2="352" y2="205"/>
+
+  <!-- Feedback loop arrow from Step 5 back to Ledger / Step 1 -->
+  <path class="arrow-red" d="M 1006 266 L 1006 322 L 420 322 L 420 270"/>
+  <rect x="595" y="309" width="265" height="24" rx="6" fill="#fdf1ee" stroke="#c96859" stroke-width="1"/>
+  <text class="body" x="608" y="325" style="fill:#962f22; font-weight:600;">合账写回 ledger.json → 自动喂给下一章</text>
+
+  <!-- Bottom Strip: 4 Surfaces powered by 1 zero-dep core -->
+  <rect class="panel" x="36" y="384" width="1048" height="118"/>
+  <rect class="pill" x="54" y="400" width="234" height="22"/>
+  <text class="badge-txt" x="64" y="415">同一份零依赖内核（src/core/）驱动四端</text>
+  <text class="sub" x="304" y="416">无外部 npm 依赖 · Node.js 18+ 与纯浏览器同源运行</text>
+
+  <rect class="panel-green" x="54" y="432" width="240" height="56"/>
+  <text class="title" x="68" y="454">纯浏览器在线试跑台</text>
+  <text class="body" x="68" y="474">零上传 · 双击改稿 · 整书体检 · 档位配置</text>
+
+  <rect class="panel-blue" x="312" y="432" width="240" height="56"/>
+  <text class="title" x="326" y="454">Agent Skill 规范包</text>
+  <text class="body" x="326" y="474">Claude Code / Codex / Antigravity</text>
+
+  <rect class="panel-amber" x="570" y="432" width="240" height="56"/>
+  <text class="title" x="584" y="454">零依赖 stdio MCP Server</text>
+  <text class="body" x="584" y="474">20 Tools + 11 Prompts + 12 Resources</text>
+
+  <rect class="panel-accent" x="828" y="432" width="238" height="56"/>
+  <text class="title" x="842" y="454">VS Code 扩展 &amp; 38 命令 CLI</text>
+  <text class="body" x="842" y="474">实时波浪线 · 台账 Hover · 一键 .docx/.zip</text>
+</svg>

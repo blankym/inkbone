@@ -1,0 +1,226 @@
+{
+  "projectTitle": "药园夜账（公开示范）",
+  "genre": "classical-xianxia",
+  "protagonist": {
+    "name": "陆青",
+    "role": "外门东渠守园杂役",
+    "initialState": "炼气二层，背着三个月灵泉损耗亏空",
+    "coreEdge": "旧药露辨灵脉暗流，每用一滴须耗半月药草余渣"
+  },
+  "deprecatedTerms": [
+    "灵力监测仪"
+  ],
+  "characterNames": [
+    "陆青",
+    "孙岳",
+    "周管事",
+    "老赵"
+  ],
+  "deceasedCharacters": [
+    {
+      "name": "老赵",
+      "diedInChapter": 0,
+      "note": "前任东渠守园老药奴，开篇前十日已死于渠底瘴水"
+    }
+  ],
+  "immutableWorldRules": [
+    {
+      "id": "rule_no_flying_qi_refining",
+      "rule": "炼气期外门弟子严禁御剑飞行",
+      "forbiddenPattern": "陆青[^。！？\n]{0,12}御剑飞行",
+      "activeChapters": {
+        "from": 1,
+        "to": 30
+      },
+      "exemptTerms": []
+    }
+  ],
+  "knowledgeLedger": [
+    {
+      "entity": "东渠灵泉失水真相",
+      "firstChapter": 1,
+      "readerKnown": "东渠灵泉连续三月少了三成，孙岳急着把锅扣在杂役头上",
+      "revealChapter": 12,
+      "fullTruth": "三长老暗中凿穿后山石壁截走灵泉，用来私炼幽冥丹",
+      "revealForbiddenTerms": [
+        "幽冥丹",
+        "三长老"
+      ]
+    }
+  ],
+  "characterSnapshots": {
+    "陆青": {
+      "name": "陆青",
+      "status": "active",
+      "location": "执事堂门外青石阶",
+      "physicalState": "炼气三层，完好",
+      "inventory": [
+        "断柄铁铲",
+        "旧药露两滴",
+        "下品灵石十七块"
+      ],
+      "lastSeenChapter": 0,
+      "lastUpdatedChapter": 3
+    },
+    "孙岳": {
+      "name": "孙岳",
+      "status": "active",
+      "location": "停职闭门思过",
+      "physicalState": "眼角红肿，停职半月",
+      "inventory": [
+        "外门铁牌",
+        "青铜雨伞"
+      ],
+      "lastSeenChapter": 0,
+      "lastUpdatedChapter": 3
+    },
+    "老赵": {
+      "name": "老赵",
+      "status": "deceased",
+      "location": "乱葬岗",
+      "physicalState": "已故",
+      "inventory": [],
+      "lastSeenChapter": 0
+    },
+    "周管事": {
+      "name": "周管事",
+      "location": "执事堂后堂暗门",
+      "status": "active",
+      "physicalState": "收走半枚丹房丙字铜符，动向可疑",
+      "lastUpdatedChapter": 3
+    }
+  },
+  "foreshadowing": [
+    {
+      "id": "fs_ch1_copper_token",
+      "name": "渠底半枚铜符",
+      "plantedChapter": 1,
+      "status": "paid_off",
+      "anchorTerm": "铜符",
+      "mustResolveByChapter": 3,
+      "note": "第 3 章执事堂亮出丹房丙字铜符逼退孙岳，并引出周管事暗门私藏新钩子",
+      "resolvedChapter": 3,
+      "paidOffChapter": 3
+    }
+  ],
+  "chapters": [
+    {
+      "chapterNumber": 0,
+      "title": "前情期初底账",
+      "coreSummary": "开书前底账锚点：陆青守东渠，手头余灵石十二块、旧药露三滴。",
+      "requiredAnchors": [],
+      "futureForbiddenTerms": [],
+      "resourceDeltas": {
+        "下品灵石": {
+          "before": 12,
+          "delta": 0,
+          "after": 12
+        },
+        "旧药露": {
+          "before": 3,
+          "delta": 0,
+          "after": 3
+        }
+      }
+    },
+    {
+      "chapterNumber": 1,
+      "title": "夜叩东渠",
+      "coreSummary": "暴雨夜孙岳甩牌限卯时清渠，陆青下水撬东渠暗槽摸出半枚铜符，院外突现昏黄灯影。",
+      "requiredAnchors": [
+        "外门铁牌",
+        "铜符"
+      ],
+      "futureForbiddenTerms": [
+        "幽冥丹"
+      ],
+      "settled": true,
+      "resourceDeltas": {
+        "下品灵石": {
+          "before": 12,
+          "delta": 0,
+          "after": 12,
+          "note": "本章未消耗"
+        },
+        "旧药露": {
+          "before": 3,
+          "delta": 0,
+          "after": 3,
+          "note": "本章未消耗"
+        }
+      }
+    },
+    {
+      "chapterNumber": 2,
+      "title": "暗槽残印",
+      "coreSummary": "陆青打发小钱后耗一滴药露验出铜符丹房丙字并破境炼气三层，反拍石灰击退夜探迷烟客获铜钉鞋印。",
+      "requiredAnchors": [
+        "旧药露",
+        "铜符"
+      ],
+      "futureForbiddenTerms": [
+        "幽冥丹"
+      ],
+      "settled": true,
+      "resourceDeltas": {
+        "下品灵石": {
+          "before": 12,
+          "delta": 0,
+          "after": 12,
+          "note": "本章未消耗"
+        },
+        "旧药露": {
+          "before": 3,
+          "delta": -1,
+          "after": 2,
+          "note": "滴验铜符赤渣并顺势破境炼气三层"
+        }
+      }
+    },
+    {
+      "chapterNumber": 3,
+      "title": "堂前对账",
+      "coreSummary": "执事堂上陆青抛出泥样、丹房丙字铜符与铜钉泥印逼倒孙岳，破格转正领五灵石，瞥见周管事私藏铜符入暗门。",
+      "requiredAnchors": [
+        "铜符",
+        "周管事"
+      ],
+      "futureForbiddenTerms": [
+        "幽冥丹"
+      ],
+      "settled": true,
+      "resourceDeltas": {
+        "下品灵石": {
+          "before": 12,
+          "delta": 5,
+          "after": 17,
+          "note": "周管事赏赐转正灵石五块"
+        },
+        "旧药露": {
+          "before": 2,
+          "delta": 0,
+          "after": 2,
+          "note": "本章未消耗"
+        }
+      }
+    },
+    {
+      "chapterNumber": 12,
+      "title": "幽冥丹炉",
+      "coreSummary": "陆青潜入后山石窟，坐实三长老截水私炼幽冥丹的铁证。",
+      "requiredAnchors": [
+        "幽冥丹"
+      ]
+    }
+  ],
+  "resourceLedger": {
+    "下品灵石": {
+      "balance": 17,
+      "lastUpdatedChapter": 3
+    },
+    "旧药露": {
+      "balance": 2,
+      "lastUpdatedChapter": 3
+    }
+  }
+}

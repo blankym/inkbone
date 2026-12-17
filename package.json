@@ -1,7 +1,7 @@
 {
   "name": "inkbone",
-  "version": "3.0.0",
-  "description": "Zero-dependency Chinese long-form fiction engineering suite: oral-storyteller cadence anchors, 5-role blind reader council, dual-channel byte-locked green rewrite planner, Agent Skill, full MCP server (18 tools/11 prompts/11 resources), atomic project renamer, Golden-Three signing guard, Browser Doctor & VS Code linter.",
+  "version": "3.1.0",
+  "description": "Zero-dependency Chinese long-form fiction engineering suite: living spoiler-safe ledger, workflow preset studio, copyright-safe personal craft cards, oral-storyteller cadence anchors, 5-role blind reader council, dual-channel byte-locked green patcher, Agent Skill, full MCP server (20 tools/11 prompts/12 resources), Browser Doctor & VS Code linter.",
   "type": "module",
   "bin": {
     "inkbone": "./bin/inkbone.mjs"
@@ -33,7 +33,9 @@
     "./renamer": "./src/renamer.mjs",
     "./rewrite-guard": "./src/rewrite-guard.mjs",
     "./council": "./src/council-orchestrator.mjs",
-    "./green-lock": "./src/green-lock-planner.mjs"
+    "./green-lock": "./src/green-lock-planner.mjs",
+    "./cards": "./src/card-library.mjs",
+    "./prefs": "./src/workflow-presets.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

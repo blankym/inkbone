@@ -1,0 +1,46 @@
+{
+  "chapterNumber": 1,
+  "title": "夜叩东渠",
+  "coreSummary": "暴雨夜孙岳甩牌限卯时清渠，陆青下水撬东渠暗槽摸出半枚铜符，院外突现昏黄灯影。",
+  "requiredAnchors": [
+    "外门铁牌",
+    "铜符"
+  ],
+  "futureForbiddenTerms": [
+    "幽冥丹"
+  ],
+  "characterUpdates": {
+    "陆青": {
+      "location": "外门东渠水岸",
+      "status": "active",
+      "physicalState": "左指尖被石缝划破，无内伤",
+      "inventory": [
+        "断柄铁铲",
+        "旧药露三滴",
+        "外门铁牌",
+        "半枚铜符"
+      ]
+    },
+    "孙岳": {
+      "location": "离开东渠返回执事堂",
+      "status": "active",
+      "physicalState": "炼气六层，完好"
+    }
+  },
+  "resourceDeltas": {
+    "下品灵石": {
+      "before": 12,
+      "delta": 0,
+      "after": 12,
+      "note": "本章未消耗"
+    },
+    "旧药露": {
+      "before": 3,
+      "delta": 0,
+      "after": 3,
+      "note": "本章未消耗"
+    }
+  },
+  "foreshadowingUpdates": [],
+  "knowledgeUpdates": []
+}

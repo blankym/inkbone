@@ -1,0 +1,35 @@
+{
+  "name": "inkbone",
+  "version": "3.1.0",
+  "skills": "./skills",
+  "description": "Zero-dependency Chinese long-form fiction engineering suite: spoiler-safe living ledger, 4-layer deterministic register/continuity checks, 5-role blind review council, byte-locked window patching, personal craft cards, and stdio MCP server.",
+  "author": {
+    "name": "blankym"
+  },
+  "homepage": "https://blankym.github.io/inkbone/",
+  "repository": "https://github.com/blankym/inkbone",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "skills",
+    "chinese-novel",
+    "writing-engine",
+    "mcp",
+    "fiction"
+  ],
+  "interface": {
+    "displayName": "InkBone (墨骨)",
+    "shortDescription": "Living ledger & deterministic quality engine for Chinese long-form novels.",
+    "longDescription": "Splits forgetful LLM prose generation from zero-dependency deterministic checks: spoiler-safe chapter packets, oral-storyteller cadence anchors, deceased/resource/world-rule ledger guards, verbatim-verified 5-role blind review council, byte-locked window rewrites, personal craft cards, and one-click platform export (.txt/.docx/.zip).",
+    "developerName": "blankym",
+    "category": "Writing",
+    "capabilities": [
+      "skills",
+      "mcp",
+      "cli",
+      "web-playground"
+    ],
+    "brandColor": "#B33A2B",
+    "defaultPrompt": "Use InkBone skill ($SKILL_DIR/SKILL.md) to route between Quick Fix, Track A Daily Serial, and Track B Golden-Three Polish. Load only the current stage prompt and genre playbook, run deterministic audit/verify-review/verify-rewrite checks, and keep ledger.json settled cleanly."
+  }
+}

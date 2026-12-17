@@ -60,6 +60,16 @@ import {
   runGreenLockForFile,
   applyGreenLockPatchFiles,
   formatGreenLockMarkdown,
+  loadCardLibraries,
+  queryCraftCards,
+  saveCraftCard,
+  setDefaultCraftCard,
+  removeCraftCard,
+  formatCraftCardsMarkdown,
+  loadWorkflowPresetsConfig,
+  listWorkflowModes,
+  resolveEffectivePreferences,
+  saveWorkflowPreferences,
 } from "../src/index.mjs";
 
 const currentFile = fileURLToPath(import.meta.url);
@@ -114,6 +124,8 @@ function parseFlags(args) {
     "allow-single-char",
     "subgenres",
     "with-anchor",
+    "with-cards",
+    "replace",
   ]);
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i];
@@ -265,8 +277,8 @@ function printHelp(showAll = false) {
     "                                                    Scaffold universal novel.json & ledger.json",
     "  inkbone import-ledger <file|dir>... [--merge <ledger.json>] [--out <ledger.json>] [--title <name>] [--auto-characters]",
     "                                                    Scan existing chapters, mine candidate characters & merge ledger",
-    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--with-anchor] [--self-anchor <file|dir>...] [--genre <id>] [--subgenre <id>] [--active-characters <a,b>]",
-    "                                                    Compile spoiler-safe boundary packet (+ scene-mode & self-book cadence anchors)",
+    "  inkbone packet --ledger <ledger.json> --chapter <n> [--prev <prev.md>] [--with-anchor] [--self-anchor <file|dir>...] [--with-cards] [--card-tag <tag>] [--genre <id>] [--subgenre <id>] [--active-characters <a,b>]",
+    "                                                    Compile spoiler-safe boundary packet (+ cadence anchors & personal craft cards)",
     "  inkbone normalize <file|dir>... [--check] [--strip-bold] [--fix-emdash] [--project <dir|novel.json>] [--no-project]",
     "                                                    Deterministic formatting & pause-punctuation cleaner (zero tokens)",
     "  inkbone audit <file.md> [--genre <id>] [--subgenre <id>] [--preset <id>] [--variant auto|zh-hans|zh-hant] [--format json|md]",
@@ -306,7 +318,11 @@ function printHelp(showAll = false) {
     "                                                    Copyright-safe statistical style profile & suggested customGates",
     "  inkbone export <file|dir>... --platform <qidian|fanqie|qimao|jjwxc> [--out <dir>] [--merge-out <book.txt>] [--docx-out <sub.docx>] [--zip-out <pkg.zip>] [--indent] [--check]",
     "                                                    Clean Markdown & export chapters/submission DOCX/ZIP for web-fiction platforms",
-    "  inkbone mcp                                       Start zero-dependency stdio MCP server (18 tools, 11 prompts, 11 resources)",
+    "  inkbone prefs <list|resolve|init> [--mode <id>] [--scope user|project] [--project <dir>] [--json]",
+    "                                                    List, resolve, or save personal/project workflow presets outside skill dir",
+    "  inkbone cards <list|query|add|show|set-default|remove> [--scene <tag>] [--genre <id>] [--q <kw>] [--file <card.json>] [--id <id>] [--scope user|project] [--project <dir>] [--json]",
+    "                                                    Manage copyright-safe cross-book personal & project craft cards",
+    "  inkbone mcp                                       Start zero-dependency stdio MCP server (20 tools, 11 prompts, 12 resources)",
   ];
 
   const advanced = [
@@ -607,6 +623,19 @@ async function main() {
             ? undefined
             : project?.subgenre || ledger.subgenre || undefined,
     });
+    if (flags["with-cards"] || typeof flags["card-tag"] === "string") {
+      const projectDir = project ? path.dirname(project.path) : path.dirname(ledgerAbsPath);
+      const mergedCards = loadCardLibraries({ projectDir });
+      const resolvedGenre =
+        typeof flags.genre === "string"
+          ? flags.genre.split(":")[0]
+          : project?.genre || ledger.genre || "";
+      packet.personalCraftCards = queryCraftCards(mergedCards, {
+        sceneTag: typeof flags["card-tag"] === "string" ? flags["card-tag"] : "",
+        genre: resolvedGenre,
+        limit: flags["card-limit"] ? Number(flags["card-limit"]) : 3,
+      });
+    }
     console.log(JSON.stringify(packet, null, 2));
     return;
   }
@@ -1505,6 +1534,146 @@ async function main() {
     );
     process.exitCode = health.pass ? 0 : 1;
     return;
+  }
+
+  if (command === "prefs") {
+    const sub = positional[0] || "resolve";
+    const projectDir =
+      typeof flags.project === "string" ? path.resolve(flags.project) : process.cwd();
+    const userHomeDir = typeof flags["user-home"] === "string" ? flags["user-home"] : null;
+
+    if (sub === "list") {
+      const modes = listWorkflowModes(loadWorkflowPresetsConfig());
+      if (flags.json) {
+        console.log(JSON.stringify({ modes }, null, 2));
+      } else {
+        for (const m of modes) {
+          console.log(`${m.id} [${m.track}] - ${m.labelEn}`);
+        }
+      }
+      return;
+    }
+
+    if (sub === "init") {
+      const mode = typeof flags.mode === "string" ? flags.mode : "daily-fast";
+      const scope = flags.scope === "project" ? "project" : "user";
+      const saved = saveWorkflowPreferences(
+        { mode },
+        { scope, projectDir: scope === "project" ? projectDir : null, userHomeDir }
+      );
+      console.log(JSON.stringify(saved, null, 2));
+      return;
+    }
+
+    if (sub === "resolve") {
+      const resolved = resolveEffectivePreferences({ projectDir, userHomeDir });
+      console.log(JSON.stringify(resolved, null, 2));
+      return;
+    }
+
+    console.error(`Unknown prefs subcommand: "${sub}". Use list, resolve, or init.`);
+    process.exit(2);
+  }
+
+  if (command === "cards") {
+    const sub = positional[0] || "list";
+    const projectDir =
+      typeof flags.project === "string" ? path.resolve(flags.project) : process.cwd();
+    const userHomeDir = typeof flags["user-home"] === "string" ? flags["user-home"] : null;
+
+    if (sub === "list") {
+      const lib = loadCardLibraries({ projectDir, userHomeDir });
+      if (flags.json) {
+        console.log(JSON.stringify(lib, null, 2));
+      } else {
+        console.log(formatCraftCardsMarkdown(lib.cards, "Personal & Project Craft Cards"));
+      }
+      return;
+    }
+
+    if (sub === "query") {
+      const lib = loadCardLibraries({ projectDir, userHomeDir });
+      const hits = queryCraftCards(lib, {
+        sceneTag: typeof flags.scene === "string" ? flags.scene : "",
+        genre: typeof flags.genre === "string" ? flags.genre : "",
+        query: typeof flags.q === "string" ? flags.q : positional.slice(1).join(" "),
+        limit: flags.limit ? Number(flags.limit) : 5,
+      });
+      if (flags.json) {
+        console.log(JSON.stringify({ count: hits.length, cards: hits }, null, 2));
+      } else {
+        console.log(formatCraftCardsMarkdown(hits, "Matched Craft Cards"));
+      }
+      return;
+    }
+
+    if (sub === "show") {
+      const cardId = typeof flags.id === "string" ? flags.id : positional[1];
+      if (!cardId) {
+        console.error("Error: Provide a card id for `inkbone cards show <id>`.");
+        process.exit(2);
+      }
+      const lib = loadCardLibraries({ projectDir, userHomeDir });
+      const found = lib.cards.find((c) => c.id === cardId);
+      if (!found) {
+        console.error(`Error: Craft card not found: ${cardId}`);
+        process.exit(1);
+      }
+      console.log(flags.json ? JSON.stringify(found, null, 2) : formatCraftCardsMarkdown([found], found.title));
+      return;
+    }
+
+    if (sub === "add") {
+      const fileArg = typeof flags.file === "string" ? flags.file : positional[1];
+      if (!fileArg) {
+        console.error("Error: Provide --file <card.json> for `inkbone cards add`.");
+        process.exit(2);
+      }
+      const absFile = path.resolve(fileArg);
+      if (!fs.existsSync(absFile)) {
+        console.error(`Error: Craft card file not found: ${absFile}`);
+        process.exit(2);
+      }
+      const rawCard = JSON.parse(fs.readFileSync(absFile, "utf8"));
+      const scope = flags.scope === "user" ? "user" : "project";
+      const saved = saveCraftCard(rawCard, { scope, projectDir, userHomeDir });
+      console.log(JSON.stringify(saved, null, 2));
+      return;
+    }
+
+    if (sub === "set-default") {
+      const cardId = typeof flags.id === "string" ? flags.id : positional[1];
+      if (!cardId) {
+        console.error("Error: Provide --id <cardId> for `inkbone cards set-default`.");
+        process.exit(2);
+      }
+      const scope = flags.scope === "user" ? "user" : "project";
+      const updated = setDefaultCraftCard(cardId, {
+        sceneTag: typeof flags.scene === "string" ? flags.scene : "",
+        scope,
+        projectDir,
+        userHomeDir,
+        replace: Boolean(flags.replace),
+      });
+      console.log(JSON.stringify(updated, null, 2));
+      return;
+    }
+
+    if (sub === "remove") {
+      const cardId = typeof flags.id === "string" ? flags.id : positional[1];
+      if (!cardId) {
+        console.error("Error: Provide <cardId> for `inkbone cards remove`.");
+        process.exit(2);
+      }
+      const scope = flags.scope === "user" ? "user" : "project";
+      const res = removeCraftCard(cardId, { scope, projectDir, userHomeDir });
+      console.log(JSON.stringify(res, null, 2));
+      process.exitCode = res.removed ? 0 : 1;
+      return;
+    }
+
+    console.error(`Unknown cards subcommand: "${sub}". Use list, query, show, add, set-default, or remove.`);
+    process.exit(2);
   }
 
   if (command === "mcp") {

@@ -1,0 +1,24 @@
+{
+  "projectTitle": "药园夜账（InkBone 端到端公开示范工程）",
+  "genre": "classical-xianxia",
+  "preset": "qimao-crimson",
+  "variant": "zh-hans",
+  "platform": "qimao",
+  "ledgerFile": "./ledger.json",
+  "whitelistFile": "./.inkbone-whitelist",
+  "workflowPreferences": {
+    "mode": "golden-three-buyout",
+    "overrides": {
+      "withCards": "on"
+    }
+  },
+  "projectRules": {
+    "clicheRules": [],
+    "fillerRules": [],
+    "registerRules": [],
+    "symmetricSkeletons": [],
+    "rhetoricalRules": [],
+    "disabledRuleIds": [],
+    "whitelistLiterals": []
+  }
+}

@@ -15,12 +15,19 @@ const CONFIG_FILES = [
   "configs/genres.json",
   "configs/subgenres.json",
   "configs/presets.json",
+  "configs/workflow-presets.json",
   "configs/severity.json",
   "configs/messages.json",
   "configs/zh-traditional.json",
   "configs/platforms.json",
   "configs/cadence-anchors.json",
 ];
+
+function toPosixRel(relPath) {
+  return String(relPath || "")
+    .replace(/\\/gu, "/")
+    .replace(/^\.\//u, "");
+}
 
 // 列出目录下所有文件名（按字典序）
 function listRelFiles(base, relDir) {
@@ -41,13 +48,13 @@ function listRelFiles(base, relDir) {
 export function expectedDocsVendorFiles() {
   const map = new Map();
   for (const rel of listRelFiles(ROOT_DIR, CORE_DIR)) {
-    const targetRel = path.join("core", path.relative(CORE_DIR, rel));
+    const targetRel = toPosixRel(path.join("core", path.relative(CORE_DIR, rel)));
     map.set(targetRel, path.join(ROOT_DIR, rel));
   }
   for (const rel of CONFIG_FILES) {
     const abs = path.join(ROOT_DIR, rel);
     if (fs.existsSync(abs)) {
-      map.set(rel, abs);
+      map.set(toPosixRel(rel), abs);
     }
   }
   return map;
@@ -82,7 +89,7 @@ export function checkDocs(outDir = DEFAULT_DOCS_VENDOR) {
   }
   const extra = [];
   for (const rel of listRelFiles(out, ".")) {
-    const normalized = rel.replace(/^\.\//, "");
+    const normalized = toPosixRel(rel);
     if (!expected.has(normalized)) extra.push(normalized);
   }
   return {

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 355" width="1120" height="355" role="img" aria-label="InkBone 双轨工作流与创作档位分流图">
+  <defs>
+    <style>
+      .bg { fill: #f7f4ec; }
+      .row { fill: #fffdf8; stroke: #d8cfc0; stroke-width: 1.5; rx: 12; }
+      .box-green { fill: #edf7f1; stroke: #5d9c79; stroke-width: 1.4; rx: 8; }
+      .box-blue { fill: #eef4f9; stroke: #5e88a8; stroke-width: 1.4; rx: 8; }
+      .box-red { fill: #fdf1ee; stroke: #c96859; stroke-width: 1.4; rx: 8; }
+      .h1 { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; font-weight: 700; fill: #1c1b18; }
+      .sub { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12.5px; fill: #5e584e; }
+      .t { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #1c1b18; }
+      .b { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #4a453c; }
+      .tag { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 700; fill: #fff; }
+      .arr { stroke: #6e675b; stroke-width: 1.8; fill: none; marker-end: url(#m); }
+    </style>
+    <marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6e675b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="355" rx="16"/>
+  <text class="h1" x="32" y="38">按章节权重自动分流：日常日更省 Token，关键章节重装精修</text>
+  <text class="sub" x="32" y="59">可在在线试跑台「Tab 5 创作档位配置台」或 inkbone prefs 中一键切换，无需把每一章都拖进重管线</text>
+
+  <!-- Row 1: Quick Clean -->
+  <rect class="row" x="32" y="76" width="1056" height="72"/>
+  <rect x="48" y="92" width="176" height="40" rx="8" fill="#5e584e"/>
+  <text class="tag" x="62" y="109">轻量快改 · quick-clean</text>
+  <text class="tag" x="62" y="124" style="font-weight:400; opacity:0.9;">单段/单章救急 · 免建台账</text>
+
+  <rect class="box-blue" x="248" y="90" width="228" height="44"/>
+  <text class="t" x="262" y="110">normalize + audit</text>
+  <text class="b" x="262" y="126">清星号 · 查语域/套话/主语链</text>
+
+  <rect class="box-blue" x="506" y="90" width="240" height="44"/>
+  <text class="t" x="520" y="110">Stage 4 局部行号改稿</text>
+  <text class="b" x="520" y="126">只动命中行，不动已通顺好段</text>
+
+  <rect class="box-blue" x="776" y="90" width="290" height="44"/>
+  <text class="t" x="790" y="110">复跑 audit 确认 error = 0 交付</text>
+  <text class="b" x="790" y="126">30 秒闭环，不强迫初始化整书工程</text>
+
+  <line class="arr" x1="224" y1="112" x2="246" y2="112"/>
+  <line class="arr" x1="476" y1="112" x2="504" y2="112"/>
+  <line class="arr" x1="746" y1="112" x2="774" y2="112"/>
+
+  <!-- Row 2: Track A -->
+  <rect class="row" x="32" y="160" width="1056" height="76"/>
+  <rect x="48" y="176" width="176" height="44" rx="8" fill="#236846"/>
+  <text class="tag" x="62" y="194">轨道 A · 日更轻盈档（默认）</text>
+  <text class="tag" x="62" y="210" style="font-weight:400; opacity:0.9;">约 2 次 LLM 调用/章 · 零断账</text>
+
+  <rect class="box-green" x="248" y="174" width="240" height="48"/>
+  <text class="t" x="262" y="194">1. packet --with-anchor</text>
+  <text class="b" x="262" y="212">防剧透边界 + 4 场景态 + 原书声纹</text>
+
+  <rect class="box-green" x="518" y="174" width="240" height="48"/>
+  <text class="t" x="532" y="194">2. Stage 2 一次成稿</text>
+  <text class="b" x="532" y="212">按场景态口述推进，免多轮返工</text>
+
+  <rect class="box-green" x="788" y="174" width="278" height="48"/>
+  <text class="t" x="802" y="194">3. audit + draft-settle + settle</text>
+  <text class="b" x="802" y="212">0 Token 算余额角色，补 ≤60 字摘要合账</text>
+
+  <line class="arr" x1="224" y1="198" x2="246" y2="198"/>
+  <line class="arr" x1="488" y1="198" x2="516" y2="198"/>
+  <line class="arr" x1="758" y1="198" x2="786" y2="198"/>
+
+  <!-- Row 3: Track B -->
+  <rect class="row" x="32" y="248" width="1056" height="86"/>
+  <rect x="48" y="266" width="176" height="50" rx="8" fill="#b33a2b"/>
+  <text class="tag" x="62" y="286">轨道 B · 重装精修道</text>
+  <text class="tag" x="62" y="303" style="font-weight:400; opacity:0.9;">黄金三章 / 签约首章 / 卷末高潮</text>
+
+  <rect class="box-red" x="248" y="264" width="184" height="54"/>
+  <text class="t" x="260" y="284">细纲审批 + 初稿</text>
+  <text class="b" x="260" y="302">信息分配表先确认</text>
+
+  <rect class="box-red" x="454" y="264" width="204" height="54"/>
+  <text class="t" x="466" y="284">买量联检 + 五路盲审</text>
+  <text class="b" x="466" y="302">signing + council 防幻觉合单</text>
+
+  <rect class="box-red" x="680" y="264" width="206" height="54"/>
+  <text class="t" x="692" y="284">字节级锁绿 + 窗口补丁</text>
+  <text class="b" x="692" y="302">lock-green + verify-rewrite</text>
+
+  <rect class="box-red" x="908" y="264" width="158" height="54"/>
+  <text class="t" x="920" y="284">合账 + 平台导出</text>
+  <text class="b" x="920" y="302">settle / .docx / .zip</text>
+
+  <line class="arr" x1="224" y1="291" x2="246" y2="291"/>
+  <line class="arr" x1="432" y1="291" x2="452" y2="291"/>
+  <line class="arr" x1="658" y1="291" x2="678" y2="291"/>
+  <line class="arr" x1="886" y1="291" x2="906" y2="291"/>
+</svg>

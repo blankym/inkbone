@@ -450,6 +450,45 @@
       padding-top: 8px;
       border-top: 1px dashed var(--border);
     }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .mode-card {
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #faf7f0;
+      border-radius: 9px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mode-card:hover { border-color: var(--text-muted); background: #fffdf8; }
+    .mode-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(179, 58, 43, 0.12);
+    }
+    .mode-card-title { font-weight: 700; font-size: 0.92rem; color: var(--text); }
+    .mode-card-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; }
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0ece3;
+    }
+    .setting-row:last-child { border-bottom: 0; }
+    .setting-meta { display: flex; flex-direction: column; gap: 2px; }
+    .setting-name { font-size: 0.86rem; font-weight: 600; color: var(--text); }
+    .setting-desc { font-size: 0.76rem; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -476,6 +515,7 @@
       <button class="tab-btn" data-tab="packet">2. 活账本防剧透与体检</button>
       <button class="tab-btn" data-tab="review">3. 审读引文核验</button>
       <button class="tab-btn" data-tab="book">4. 整书多章体检与投稿导出（Browser Doctor）</button>
+      <button class="tab-btn" data-tab="studio">5. 创作档位配置台与技法卡</button>
     </nav>
 
     <!-- Tab 1: 单章体检 -->
@@ -719,10 +759,132 @@
       </div>
     </section>
 
+    <!-- Tab 5: 创作档位配置台与个人技法卡构建器 -->
+    <section id="tab-studio" class="panel">
+      <div class="card">
+        <div class="preset-bar">
+          <span class="preset-label">选择创作场景档位（个人偏好存在 skill 目录外，升级不丢）：</span>
+          <div style="margin-left:auto;" class="btns-inline">
+            <button id="studioSyncTab1Btn" class="btn-accent-outline" type="button">同步开关到 Tab 1 单章体检</button>
+            <button id="studioResetOverridesBtn" class="btn-secondary" type="button" style="padding:5px 11px; font-size:0.82rem;">全部恢复继承</button>
+          </div>
+        </div>
+        <div id="studioModeGrid" class="mode-grid"></div>
+        <div id="studioModeCostBanner" class="status-banner info" style="margin-bottom:12px;"></div>
+
+        <div class="controls-grid">
+          <label class="field">
+            导出文件类型（作用域）
+            <select id="studioScopeSelect">
+              <option value="project">项目配置（novel.json）</option>
+              <option value="user">个人全局偏好（~/.inkbone/preferences.json）</option>
+            </select>
+          </label>
+          <label class="field">
+            书名（写入 novel.json）
+            <input id="studioTitleInput" type="text" placeholder="例如：药园夜账" />
+          </label>
+          <label class="field">
+            主类题材包
+            <select id="studioGenreSelect"></select>
+          </label>
+          <label class="field">
+            子流派（可选）
+            <select id="studioSubgenreSelect">
+              <option value="">不启用子流派</option>
+            </select>
+          </label>
+          <label class="field">
+            默认投稿平台
+            <select id="studioPlatformSelect"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <h3 class="pane-title">
+            <span>单项开关微调（继承 · 关闭 · 按需 · 开启）</span>
+            <span id="studioTrackBadge" class="badge badge-info"></span>
+          </h3>
+          <div id="studioSettingsList"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="pane-title">
+            <span>实时生成配置与 CLI 命令</span>
+            <span class="btns-inline">
+              <button id="studioCopyCliBtn" class="btn-secondary" type="button" style="padding:5px 10px; font-size:0.8rem;">复制 CLI 命令</button>
+              <button id="studioDownloadJsonBtn" class="btn-primary" type="button" style="padding:5px 12px; font-size:0.82rem;">下载 JSON</button>
+            </span>
+          </h3>
+          <div id="studioActionNotice" class="status-banner ok" style="display:none;"></div>
+          <pre id="studioCliPreview" class="json-out" style="margin-bottom:10px; max-height:140px;"></pre>
+          <pre id="studioJsonPreview" class="json-out" style="max-height:360px;"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="pane-title">
+          <span>个人技法卡快速构建器（零版权门禁 · 跨书沉淀至 ~/.inkbone/cards/）</span>
+          <span class="btns-inline">
+            <button id="cardLoadExampleBtn" class="chip-btn" type="button">载入示例卡</button>
+            <button id="cardDownloadBtn" class="btn-primary" type="button" style="padding:5px 12px; font-size:0.82rem;">校验并下载技法卡 JSON</button>
+          </span>
+        </h3>
+        <div class="controls-grid">
+          <label class="field">
+            卡片 ID（小写字母/数字/连字符）
+            <input id="cardIdInput" type="text" placeholder="例如：cold-open-debt-trap" />
+          </label>
+          <label class="field">
+            卡片标题
+            <input id="cardTitleInput" type="text" placeholder="例如：债主上门冷启动开篇" />
+          </label>
+          <label class="field">
+            适用场景标签（sceneTag）
+            <select id="cardSceneTagSelect"></select>
+          </label>
+          <label class="field">
+            适用题材
+            <select id="cardGenreSelect">
+              <option value="any">跨题材通用 (any)</option>
+            </select>
+          </label>
+          <label class="field">
+            来源声明（防版权外泄门禁）
+            <select id="cardOriginSelect">
+              <option value="abstract-craft">抽象技法总结（abstract-craft · 不含正文摘抄）</option>
+              <option value="self-authored">作者本人原创切片（self-authored · ≤320 汉字）</option>
+            </select>
+          </label>
+        </div>
+        <label class="field" style="margin-bottom:10px;">
+          解决什么写作问题（summary）
+          <input id="cardSummaryInput" type="text" placeholder="例如：第 1 章前 200 字直接抛出不可拖延的催债或生死时限，禁止慢热起床铺垫。" />
+        </label>
+        <div class="split-grid">
+          <label class="field">
+            技法拆解步骤（beats，每行一条）
+            <textarea id="cardBeatsInput" style="min-height:110px;" placeholder="前 120 字用具体物证（欠条/铁牌/停电单）立住危机&#10;让对手当面打断主角，把背景藏进抢白&#10;章末留一个 3 秒内必须做决定的险局"></textarea>
+          </label>
+          <label class="field">
+            避雷清单（antiPatterns，每行一条）
+            <textarea id="cardAntiInput" style="min-height:110px;" placeholder="禁止主角独白背诵前世履历&#10;禁止面板提前剧透怎么赢"></textarea>
+          </label>
+        </div>
+        <label class="field" style="margin-top:10px;">
+          <span>本人原创节奏切片（仅选择 self-authored 时可填，<span id="cardExcerptCount">0 / 320</span> 汉字）</span>
+          <textarea id="cardExcerptInput" style="min-height:74px;" placeholder="留空表示纯抽象技法卡；严禁粘贴第三方受版权保护小说原文。"></textarea>
+        </label>
+        <div id="cardValidationBanner" class="status-banner info" style="margin-top:10px; margin-bottom:0;"></div>
+      </div>
+    </section>
+
     <footer class="cli-note">
-      <strong>需要完整 CLI、MCP Server（10 工具 + 8 阶段 Prompt + 11 份剧本卡资源）、离线 280 字滑窗 AIGC 结构卫士（<code>aigc-check</code>）、VS Code 实时波浪线扩展或安全拆书（<code>style-profile</code>）？</strong><br />
+      <strong>需要完整 CLI、MCP Server（20 工具 + 11 阶段 Prompt + 12 份知识资源）、个人技法卡库（<code>cards</code>）、创作档位偏好（<code>prefs</code>）、VS Code 实时波浪线扩展或安全拆书（<code>style-profile</code>）？</strong><br />
       零第三方依赖，仅需 Node.js 18+：
-      <code>npx skills add blankym/inkbone</code> · <code>npx -y inkbone mcp</code> · <code>npx inkbone aigc-check ./chapters</code> · <code>npx inkbone doctor ./chapters --changed</code>
+      <code>npx skills add blankym/inkbone</code> · <code>npx -y inkbone mcp</code> · <code>npx inkbone prefs list</code> · <code>npx inkbone doctor ./chapters --changed</code>
       <div class="footer-links">
         本项目按 <a href="https://github.com/blankym/inkbone/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a> 协议完整开源 · 友情链接与社区认可：<a href="https://linux.do/" target="_blank" rel="noopener">LINUX DO</a>（感谢社区开源分享氛围与早期试跑建议）
       </div>

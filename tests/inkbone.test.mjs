@@ -396,8 +396,7 @@ test("v1.0 doctor infers genre from text and init scaffolds universal config", (
   const inferredUrban = inferGenreFromTexts([fixtures.urbanArchaicLeakSample]);
   assert.equal(inferredUrban.genreId, "urban-realism");
 
-  const tempDir = path.resolve(rootDir, "tmp/test-scaffold-project");
-  if (fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true });
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "inkbone-scaffold-"));
   const initRes = scaffoldProject(tempDir, {
     genre: "mystery-thriller",
     title: "FogHarbor",

@@ -290,6 +290,35 @@
     "bookExportZipReady": "已打包并下载「{platform}」分章与合并卷 .zip（{count} 章，共 {han} 字；{status}）。",
     "submissionOk": "已达内投 {min} 字门槛",
     "submissionShort": "距内投 {min} 字门槛还差 {diff} 字",
-    "inlineEditTip": "双击此行可直接就地改稿，回车或失焦后自动重算消警"
+    "inlineEditTip": "双击此行可直接就地改稿，回车或失焦后自动重算消警",
+    "studioStateInherit": "继承档位",
+    "studioStateOff": "关闭 (off)",
+    "studioStateAuto": "按需 (auto)",
+    "studioStateOn": "开启 (on)",
+    "studioSyncedTab1": "已将当前档位的体检开关（黄金三章 / 买量签约尺 / 280 字结构卫士 / 严格模式）同步到 Tab 1。",
+    "studioCopiedCli": "已复制推荐 CLI 命令到剪贴板。",
+    "studioDownloadedNovel": "已下载项目配置 novel.json，放到小说根目录即可生效。",
+    "studioDownloadedPrefs": "已下载个人偏好 preferences.json，放到 ~/.inkbone/preferences.json 即可跨书生效。",
+    "cardValidReady": "技法卡校验通过（零版权风险），可下载后执行 inkbone cards add --file <文件名> --scope user 入库。",
+    "cardInvalidPrefix": "技法卡未通过校验：",
+    "cardDownloaded": "已下载个人技法卡 {file}，可通过 `inkbone cards add --file {file} --scope user` 登记入库。"
+  },
+  "craftCardDemo": {
+    "id": "cold-open-rain-deadline",
+    "title": "夜雨立牌限时冷启动",
+    "sceneTag": "cold_open",
+    "genre": "classical-xianxia",
+    "sourceOrigin": "abstract-craft",
+    "summary": "第 1 章前 200 字不铺风景与身世，直接用实体物证+不可拖延的限时命令把主角推入险局。",
+    "beats": [
+      "前 120 字用拍门、丢铁牌或甩账本等具体动作开启，禁止站桩交代背景",
+      "把修为压制或身份高低藏在对方“不进门/不坐下”的举止与一句话期限里",
+      "主角不靠心理独白解释险境，直接用手上的工具动作（拔刀、挑泥、翻账）回应"
+    ],
+    "antiPatterns": [
+      "禁止开篇连续 3 段纯旁白背诵宗门格局或前世履历",
+      "禁止金手指在首章直接剧透三幕后的破局步骤"
+    ],
+    "ownExcerpt": ""
   }
 }

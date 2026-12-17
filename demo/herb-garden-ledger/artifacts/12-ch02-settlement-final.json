@@ -1,0 +1,48 @@
+{
+  "chapterNumber": 2,
+  "title": "暗槽残印",
+  "coreSummary": "陆青打发小钱后耗一滴药露验出铜符丹房丙字并破境炼气三层，反拍石灰击退夜探迷烟客获铜钉鞋印。",
+  "requiredAnchors": [
+    "旧药露",
+    "铜符"
+  ],
+  "futureForbiddenTerms": [
+    "幽冥丹"
+  ],
+  "characterUpdates": {
+    "陆青": {
+      "location": "前往执事堂路上",
+      "status": "active",
+      "physicalState": "突破至炼气三层，精力充沛",
+      "inventory": [
+        "断柄铁铲",
+        "旧药露两滴",
+        "外门铁牌",
+        "半枚铜符",
+        "半截迷烟竹管",
+        "东渠黑泥油纸包"
+      ]
+    },
+    "孙岳": {
+      "location": "外门执事堂",
+      "status": "active",
+      "physicalState": "右眼遭石灰呛伤泛红肿胀"
+    }
+  },
+  "resourceDeltas": {
+    "下品灵石": {
+      "before": 12,
+      "delta": 0,
+      "after": 12,
+      "note": "本章未消耗"
+    },
+    "旧药露": {
+      "before": 3,
+      "delta": -1,
+      "after": 2,
+      "note": "滴验铜符赤渣并顺势破境炼气三层"
+    }
+  },
+  "foreshadowingUpdates": [],
+  "knowledgeUpdates": []
+}

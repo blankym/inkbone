@@ -20,6 +20,19 @@ import {
   buildStoreZipBuffer,
   buildSubmissionDocxBytes,
 } from "./vendor/core/exporter.mjs";
+import {
+  listWorkflowModes,
+  resolveWorkflowPreferences,
+  buildNovelJsonConfig,
+  buildUserPreferencesConfig,
+} from "./vendor/core/workflow-presets.mjs";
+import {
+  CRAFT_CARD_SCENE_TAGS,
+  MAX_SELF_EXCERPT_HAN,
+  countCardHan,
+  validateCraftCard,
+  normalizeCraftCard,
+} from "./vendor/core/card-library.mjs";
 
 export const DRAFT_STORAGE_KEY = "inkbone_playground_draft_v2";
 
@@ -33,6 +46,9 @@ export const state = {
   traditionalConfig: null,
   platformsConfig: null,
   cadenceAnchorsConfig: null,
+  workflowPresetsConfig: null,
+  studioModeId: "daily-fast",
+  studioOverrides: {},
   samples: null,
   activeAuditPresetId: null,
   activeReviewPresetKey: "hallucinated",
@@ -1057,6 +1073,7 @@ async function init() {
       tradRaw,
       platRaw,
       anchorsRaw,
+      workflowPresetsRaw,
       samples,
     ] = await Promise.all([
       fetch("./vendor/configs/zh-linguistics.json").then((r) => r.json()),
@@ -1068,6 +1085,7 @@ async function init() {
       fetch("./vendor/configs/zh-traditional.json").then((r) => r.json()),
       fetch("./vendor/configs/platforms.json").then((r) => r.json()),
       fetch("./vendor/configs/cadence-anchors.json").then((r) => r.json()),
+      fetch("./vendor/configs/workflow-presets.json").then((r) => r.json()),
       fetch("./samples.json").then((r) => r.json()),
     ]);
 
@@ -1080,6 +1098,7 @@ async function init() {
     state.traditionalConfig = compileTraditionalConfig(tradRaw);
     state.platformsConfig = platRaw;
     state.cadenceAnchorsConfig = anchorsRaw;
+    state.workflowPresetsConfig = workflowPresetsRaw;
     state.samples = samples;
 
     // 填充题材与二级子流派下拉列表（Tab 1 与 Tab 4 共用）
@@ -1360,11 +1379,321 @@ async function init() {
       });
     }
     loadDemoBook();
+    initPresetStudio();
   } catch (err) {
     const banner = el("loadErrorBanner");
     banner.style.display = "block";
     banner.textContent = `${err.message} — ${state.samples?.uiMessages?.loadError || "Failed to load local engine/configs."}`;
   }
+}
+
+// Tab 5: 创作档位配置台与零版权个人技法卡构建器（纯浏览器零上传，零汉字字面量）
+function initPresetStudio() {
+  const modeGrid = el("studioModeGrid");
+  if (!modeGrid || !state.workflowPresetsConfig) return;
+
+  const studioGenreSelect = el("studioGenreSelect");
+  const studioSubgenreSelect = el("studioSubgenreSelect");
+  const studioPlatformSelect = el("studioPlatformSelect");
+  const cardGenreSelect = el("cardGenreSelect");
+  const cardSceneTagSelect = el("cardSceneTagSelect");
+
+  for (const [id, pack] of Object.entries(state.genresConfig.genres || {})) {
+    const opt1 = createNode("option", "", `${pack.title} (${id})`);
+    opt1.value = id;
+    studioGenreSelect.appendChild(opt1);
+    const opt2 = createNode("option", "", `${pack.title} (${id})`);
+    opt2.value = id;
+    cardGenreSelect.appendChild(opt2);
+  }
+  for (const [id, sp] of Object.entries(state.subgenresConfig.subgenres || {})) {
+    const opt = createNode("option", "", `${sp.title} (${sp.parentGenre}:${id})`);
+    opt.value = id;
+    studioSubgenreSelect.appendChild(opt);
+  }
+  for (const [id, spec] of Object.entries(state.platformsConfig.platforms || {})) {
+    const opt = createNode("option", "", `${spec.title} (${id})`);
+    opt.value = id;
+    studioPlatformSelect.appendChild(opt);
+  }
+  for (const tag of CRAFT_CARD_SCENE_TAGS) {
+    const opt = createNode("option", "", tag);
+    opt.value = tag;
+    cardSceneTagSelect.appendChild(opt);
+  }
+
+  const modes = listWorkflowModes(state.workflowPresetsConfig);
+  const renderStudio = () => {
+    const msgs = state.samples?.uiMessages || {};
+    const activeMode =
+      state.workflowPresetsConfig.modes[state.studioModeId] || modes[0];
+    const resolved = resolveWorkflowPreferences(
+      state.workflowPresetsConfig,
+      { mode: state.studioModeId, overrides: state.studioOverrides },
+      null
+    );
+
+    modeGrid.replaceChildren();
+    for (const m of modes) {
+      const card = createNode(
+        "button",
+        m.id === state.studioModeId ? "mode-card active" : "mode-card"
+      );
+      card.type = "button";
+      card.appendChild(createNode("div", "mode-card-title", m.labelZh));
+      if (m.badgeZh) {
+        card.appendChild(createNode("span", "badge badge-muted", m.badgeZh));
+      }
+      card.appendChild(createNode("div", "mode-card-desc", m.summaryZh));
+      card.addEventListener("click", () => {
+        state.studioModeId = m.id;
+        state.studioOverrides = {};
+        renderStudio();
+      });
+      modeGrid.appendChild(card);
+    }
+
+    el("studioModeCostBanner").textContent = `${activeMode.labelZh} — ${activeMode.costNoteZh}`;
+    el("studioTrackBadge").textContent = `Track ${resolved.track} · ${resolved.mode}`;
+
+    const settingsList = el("studioSettingsList");
+    settingsList.replaceChildren();
+    for (const def of state.workflowPresetsConfig.settingDefs || []) {
+      const row = createNode("div", "setting-row");
+      const meta = createNode("div", "setting-meta");
+      meta.appendChild(
+        createNode("div", "setting-name", `${def.labelZh} (${resolved.effective[def.key]})`)
+      );
+      meta.appendChild(createNode("div", "setting-desc", `${def.descZh} · ${def.costZh}`));
+
+      const sel = createNode("select");
+      const baseVal = activeMode.settings?.[def.key] || "off";
+      const opts = [
+        { v: "inherit", t: `${msgs.studioStateInherit || "inherit"} (${baseVal})` },
+        { v: "off", t: msgs.studioStateOff || "off" },
+        { v: "auto", t: msgs.studioStateAuto || "auto" },
+        { v: "on", t: msgs.studioStateOn || "on" },
+      ];
+      for (const o of opts) {
+        const optEl = createNode("option", "", o.t);
+        optEl.value = o.v;
+        sel.appendChild(optEl);
+      }
+      sel.value = state.studioOverrides[def.key] || "inherit";
+      sel.addEventListener("change", () => {
+        if (sel.value === "inherit") {
+          delete state.studioOverrides[def.key];
+        } else {
+          state.studioOverrides[def.key] = sel.value;
+        }
+        renderStudio();
+      });
+      row.appendChild(meta);
+      row.appendChild(sel);
+      settingsList.appendChild(row);
+    }
+
+    const scope = el("studioScopeSelect").value;
+    const genre = studioGenreSelect.value || "classical-xianxia";
+    const subgenre = studioSubgenreSelect.value || "";
+    const platform = studioPlatformSelect.value || "qimao";
+    const title = el("studioTitleInput").value.trim() || "MyNovel";
+
+    const jsonObj =
+      scope === "user"
+        ? buildUserPreferencesConfig({
+            mode: state.studioModeId,
+            overrides: state.studioOverrides,
+            defaultGenre: genre,
+            defaultPlatform: platform,
+          })
+        : buildNovelJsonConfig({
+            title,
+            genre,
+            subgenre,
+            platform,
+            mode: state.studioModeId,
+            overrides: state.studioOverrides,
+          });
+
+    const packetCmd = [
+      "npx inkbone packet --ledger ledger.json --chapter 1",
+      ...resolved.cliFlags.packet,
+    ].join(" ");
+    const auditCmd = [
+      "npx inkbone audit chapters/ch01.md --format md",
+      ...resolved.cliFlags.audit,
+    ].join(" ");
+    const extraLines = [];
+    if (resolved.cliFlags.useCouncil) {
+      extraLines.push("npx inkbone council-pack chapters/ch01.md --out _council");
+    }
+    if (resolved.cliFlags.useDraftSettle) {
+      extraLines.push("npx inkbone draft-settle chapters/ch01.md --ledger ledger.json --out ch01-patch.json");
+    }
+    el("studioCliPreview").textContent = [packetCmd, auditCmd, ...extraLines].join("\n");
+    el("studioJsonPreview").textContent = JSON.stringify(jsonObj, null, 2);
+  };
+
+  for (const id of [
+    "studioScopeSelect",
+    "studioTitleInput",
+    "studioGenreSelect",
+    "studioSubgenreSelect",
+    "studioPlatformSelect",
+  ]) {
+    el(id).addEventListener("change", renderStudio);
+    el(id).addEventListener("input", renderStudio);
+  }
+
+  el("studioResetOverridesBtn").addEventListener("click", () => {
+    state.studioOverrides = {};
+    renderStudio();
+  });
+
+  el("studioSyncTab1Btn").addEventListener("click", () => {
+    const resolved = resolveWorkflowPreferences(
+      state.workflowPresetsConfig,
+      { mode: state.studioModeId, overrides: state.studioOverrides },
+      null
+    );
+    if (el("goldenThreeCheck")) {
+      el("goldenThreeCheck").checked = resolved.effective.goldenThree === "on";
+    }
+    if (el("signingGuardCheck")) {
+      el("signingGuardCheck").checked = resolved.effective.signingGuard === "on";
+    }
+    if (el("aigcGuardCheck")) {
+      el("aigcGuardCheck").checked = resolved.effective.aigcGuard === "on";
+    }
+    if (el("strictModeCheck")) {
+      el("strictModeCheck").checked = resolved.effective.strictAudit === "on";
+    }
+    saveDraftToLocal();
+    runAudit();
+    const notice = el("studioActionNotice");
+    notice.style.display = "block";
+    notice.className = "status-banner ok";
+    notice.textContent = state.samples?.uiMessages?.studioSyncedTab1 || "Synced to Tab 1.";
+  });
+
+  el("studioCopyCliBtn").addEventListener("click", async () => {
+    const cliText = el("studioCliPreview").textContent;
+    const notice = el("studioActionNotice");
+    notice.style.display = "block";
+    try {
+      await navigator.clipboard.writeText(cliText);
+      notice.className = "status-banner ok";
+      notice.textContent = state.samples?.uiMessages?.studioCopiedCli || "Copied.";
+    } catch {
+      notice.className = "status-banner warn";
+      notice.textContent = state.samples?.uiMessages?.copyFallback || "Copy manually.";
+    }
+  });
+
+  el("studioDownloadJsonBtn").addEventListener("click", () => {
+    const scope = el("studioScopeSelect").value;
+    const filename = scope === "user" ? "preferences.json" : "novel.json";
+    triggerLocalDownload(
+      filename,
+      el("studioJsonPreview").textContent + "\n",
+      "application/json;charset=utf-8"
+    );
+    const notice = el("studioActionNotice");
+    notice.style.display = "block";
+    notice.className = "status-banner ok";
+    notice.textContent =
+      scope === "user"
+        ? state.samples?.uiMessages?.studioDownloadedPrefs || "Downloaded preferences.json"
+        : state.samples?.uiMessages?.studioDownloadedNovel || "Downloaded novel.json";
+  });
+
+  // 个人技法卡实时校验与导出
+  const collectCardDraft = () => ({
+    id: el("cardIdInput").value.trim(),
+    title: el("cardTitleInput").value.trim(),
+    sceneTag: cardSceneTagSelect.value,
+    genre: cardGenreSelect.value || "any",
+    sourceOrigin: el("cardOriginSelect").value,
+    summary: el("cardSummaryInput").value.trim(),
+    beats: el("cardBeatsInput")
+      .value.split(/\r?\n/u)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    antiPatterns: el("cardAntiInput")
+      .value.split(/\r?\n/u)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    ownExcerpt: el("cardExcerptInput").value.trim(),
+  });
+
+  const validateCardUi = () => {
+    const draft = collectCardDraft();
+    const han = countCardHan(draft.ownExcerpt);
+    el("cardExcerptCount").textContent = `${han} / ${MAX_SELF_EXCERPT_HAN}`;
+    const res = validateCraftCard(draft);
+    const banner = el("cardValidationBanner");
+    const msgs = state.samples?.uiMessages || {};
+    if (res.valid) {
+      banner.className = "status-banner ok";
+      banner.textContent = msgs.cardValidReady || "Valid craft card.";
+    } else {
+      banner.className = "status-banner err";
+      banner.textContent = `${msgs.cardInvalidPrefix || "Invalid: "} ${res.errors.join(" ")}`;
+    }
+    return { draft, res };
+  };
+
+  const loadDemoCard = () => {
+    const demo = state.samples?.craftCardDemo;
+    if (!demo) return;
+    el("cardIdInput").value = demo.id || "";
+    el("cardTitleInput").value = demo.title || "";
+    cardSceneTagSelect.value = demo.sceneTag || "cold_open";
+    cardGenreSelect.value = demo.genre || "any";
+    el("cardOriginSelect").value = demo.sourceOrigin || "abstract-craft";
+    el("cardSummaryInput").value = demo.summary || "";
+    el("cardBeatsInput").value = (demo.beats || []).join("\n");
+    el("cardAntiInput").value = (demo.antiPatterns || []).join("\n");
+    el("cardExcerptInput").value = demo.ownExcerpt || "";
+    validateCardUi();
+  };
+
+  for (const id of [
+    "cardIdInput",
+    "cardTitleInput",
+    "cardSceneTagSelect",
+    "cardGenreSelect",
+    "cardOriginSelect",
+    "cardSummaryInput",
+    "cardBeatsInput",
+    "cardAntiInput",
+    "cardExcerptInput",
+  ]) {
+    el(id).addEventListener("input", validateCardUi);
+    el(id).addEventListener("change", validateCardUi);
+  }
+  el("cardLoadExampleBtn").addEventListener("click", loadDemoCard);
+  el("cardDownloadBtn").addEventListener("click", () => {
+    const { draft, res } = validateCardUi();
+    if (!res.valid) return;
+    const norm = normalizeCraftCard(draft, { scope: "" });
+    const filename = `${norm.id}.json`;
+    triggerLocalDownload(
+      filename,
+      JSON.stringify(norm, null, 2) + "\n",
+      "application/json;charset=utf-8"
+    );
+    const banner = el("cardValidationBanner");
+    banner.className = "status-banner ok";
+    banner.textContent = interpolate(
+      state.samples?.uiMessages?.cardDownloaded || "Downloaded {file}",
+      { file: filename }
+    );
+  });
+
+  renderStudio();
+  loadDemoCard();
 }
 
 if (typeof document !== "undefined") {

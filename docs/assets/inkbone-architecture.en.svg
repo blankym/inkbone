@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 530" width="1120" height="530" role="img" aria-label="InkBone Architecture Overview">
+  <defs>
+    <style>
+      .bg { fill: #f7f4ec; }
+      .panel { fill: #fffdf8; stroke: #d8cfc0; stroke-width: 1.5; rx: 12; }
+      .panel-accent { fill: #fdf1ee; stroke: #c96859; stroke-width: 1.5; rx: 12; }
+      .panel-green { fill: #edf7f1; stroke: #5d9c79; stroke-width: 1.5; rx: 12; }
+      .panel-blue { fill: #eef4f9; stroke: #5e88a8; stroke-width: 1.5; rx: 12; }
+      .panel-amber { fill: #fdf6e7; stroke: #c48b35; stroke-width: 1.5; rx: 12; }
+      .pill { fill: #1c1b18; rx: 6; }
+      .pill-red { fill: #b33a2b; rx: 6; }
+      .pill-blue { fill: #2d597a; rx: 6; }
+      .h1 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 20px; font-weight: 700; fill: #1c1b18; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12.5px; fill: #5e584e; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1c1b18; }
+      .body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.5px; fill: #4a453c; }
+      .mono { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 11px; fill: #b33a2b; font-weight: 600; }
+      .badge-txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .arrow { stroke: #6e675b; stroke-width: 2; fill: none; marker-end: url(#ah); }
+      .arrow-red { stroke: #b33a2b; stroke-width: 2; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah-red); }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6e675b"/>
+    </marker>
+    <marker id="ah-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b33a2b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="530" rx="16"/>
+  <text class="h1" x="36" y="44">InkBone Architecture: Separate Forgetful Generation from Deterministic Checks</text>
+  <text class="sub" x="36" y="68">Zero-dependency in-memory core · Spoiler-safe living ledger · 4-layer rules · Cross-book prefs &amp; craft cards · 4 delivery surfaces</text>
+
+  <!-- Left Column -->
+  <rect class="panel" x="36" y="92" width="276" height="270"/>
+  <rect class="pill-blue" x="52" y="108" width="166" height="22"/>
+  <text class="badge-txt" x="62" y="123">Persistent State &amp; Assets</text>
+
+  <rect class="panel-blue" x="52" y="142" width="244" height="64"/>
+  <text class="title" x="64" y="163">Living Ledger &amp; 4-Layer Rules</text>
+  <text class="mono" x="64" y="180">novel.json + ledger.json</text>
+  <text class="body" x="64" y="196">Universal → 9 Genres → 6 Subgenres → Project</text>
+
+  <rect class="panel-amber" x="52" y="216" width="244" height="64"/>
+  <text class="title" x="64" y="237">User Presets &amp; Craft Cards</text>
+  <text class="mono" x="64" y="254">~/.inkbone/prefs &amp; cards/</text>
+  <text class="body" x="64" y="270">Survives skill upgrades · Copyright-safe gate</text>
+
+  <rect class="panel-green" x="52" y="290" width="244" height="58"/>
+  <text class="title" x="64" y="311">3-Layer Cadence &amp; Playbooks</text>
+  <text class="body" x="64" y="328">Genre + 4 Scene Modes + Self-Book Anchors</text>
+  <text class="body" x="64" y="343">Loaded on demand per stage</text>
+
+  <!-- Center 5-Step Loop -->
+  <rect class="panel" x="336" y="92" width="748" height="270"/>
+  <rect class="pill-red" x="354" y="108" width="186" height="22"/>
+  <text class="badge-txt" x="364" y="123">Per-Chapter Closed-Loop Guard</text>
+  <text class="sub" x="554" y="124">Zero-token local scripts guard every LLM generation &amp; revision</text>
+
+  <rect class="panel-blue" x="354" y="144" width="132" height="122"/>
+  <text class="title" x="366" y="166">1. Context Pack</text>
+  <text class="mono" x="366" y="183">packet</text>
+  <text class="body" x="366" y="203">Auto-[REDACTED]</text>
+  <text class="body" x="366" y="219">unrevealed twists</text>
+  <text class="body" x="366" y="235">Injects due clues,</text>
+  <text class="body" x="366" y="251">anchors &amp; cards</text>
+
+  <rect class="panel-amber" x="502" y="144" width="126" height="122"/>
+  <text class="title" x="514" y="166">2. Scene Draft</text>
+  <text class="mono" x="514" y="183">Stage 1–2</text>
+  <text class="body" x="514" y="203">Approve beats first</text>
+  <text class="body" x="514" y="219">Oral cadence per</text>
+  <text class="body" x="514" y="235">scene mode</text>
+  <text class="body" x="514" y="251">No outline echo</text>
+
+  <rect class="panel-accent" x="644" y="144" width="134" height="122"/>
+  <text class="title" x="656" y="166">3. Hard Audit</text>
+  <text class="mono" x="656" y="183">audit / doctor</text>
+  <text class="body" x="656" y="203">Spoilers, deceased</text>
+  <text class="body" x="656" y="219">cast, eras, subject</text>
+  <text class="body" x="656" y="235">chains &amp; alarms</text>
+  <text class="body" x="656" y="251">Clear alarm → stop</text>
+
+  <rect class="panel-accent" x="794" y="144" width="134" height="122"/>
+  <text class="title" x="806" y="166">4. Blind Council</text>
+  <text class="mono" x="806" y="183">council + lock</text>
+  <text class="body" x="806" y="203">5-role blind review</text>
+  <text class="body" x="806" y="219">Reject fake quotes</text>
+  <text class="body" x="806" y="235">Byte-lock green</text>
+  <text class="body" x="806" y="251">Splice windows</text>
+
+  <rect class="panel-green" x="944" y="144" width="124" height="122"/>
+  <text class="title" x="956" y="166">5. Settle &amp; Seal</text>
+  <text class="mono" x="956" y="183">draft-settle</text>
+  <text class="body" x="956" y="203">0-token char count</text>
+  <text class="body" x="956" y="219">&amp; opening balances</text>
+  <text class="body" x="956" y="235">Merge ≤60-Han note</text>
+  <text class="body" x="956" y="251">Seal finished arcs</text>
+
+  <line class="arrow" x1="486" y1="205" x2="500" y2="205"/>
+  <line class="arrow" x1="628" y1="205" x2="642" y2="205"/>
+  <line class="arrow" x1="778" y1="205" x2="792" y2="205"/>
+  <line class="arrow" x1="928" y1="205" x2="942" y2="205"/>
+  <line class="arrow" x1="312" y1="205" x2="352" y2="205"/>
+
+  <path class="arrow-red" d="M 1006 266 L 1006 322 L 420 322 L 420 270"/>
+  <rect x="572" y="309" width="310" height="24" rx="6" fill="#fdf1ee" stroke="#c96859" stroke-width="1"/>
+  <text class="body" x="586" y="325" style="fill:#962f22; font-weight:600;">Merged into ledger.json → Feeds Next Chapter</text>
+
+  <!-- Bottom Strip -->
+  <rect class="panel" x="36" y="384" width="1048" height="118"/>
+  <rect class="pill" x="54" y="400" width="276" height="22"/>
+  <text class="badge-txt" x="64" y="415">One Zero-Dep Core (src/core/) → 4 Surfaces</text>
+  <text class="sub" x="344" y="416">Pure ES Modules · Zero npm dependencies · Runs identically in Node.js 18+ and Browser</text>
+
+  <rect class="panel-green" x="54" y="432" width="240" height="56"/>
+  <text class="title" x="68" y="454">Browser Playground</text>
+  <text class="body" x="68" y="474">Zero-upload · Inline edit · Book Doctor · Presets</text>
+
+  <rect class="panel-blue" x="312" y="432" width="240" height="56"/>
+  <text class="title" x="326" y="454">Agent Skill Package</text>
+  <text class="body" x="326" y="474">Claude Code / Codex / Cursor / Antigravity</text>
+
+  <rect class="panel-amber" x="570" y="432" width="240" height="56"/>
+  <text class="title" x="584" y="454">Zero-Dep stdio MCP</text>
+  <text class="body" x="584" y="474">20 Tools + 11 Prompts + 12 Resources</text>
+
+  <rect class="panel-accent" x="828" y="432" width="238" height="56"/>
+  <text class="title" x="842" y="454">VS Code &amp; 38-Cmd CLI</text>
+  <text class="body" x="842" y="474">Live squiggles · Cast Hover · .docx/.zip export</text>
+</svg>

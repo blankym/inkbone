@@ -1,0 +1,166 @@
+{
+  "projectTitle": "药园夜账（公开示范）",
+  "protagonist": {
+    "name": "陆青",
+    "role": "外门东渠守园杂役",
+    "initialState": "炼气二层，背着三个月灵泉损耗亏空",
+    "coreEdge": "旧药露辨灵脉暗流，每用一滴须耗半月药草余渣"
+  },
+  "immutableWorldRules": [
+    {
+      "id": "rule_no_flying_qi_refining",
+      "rule": "炼气期外门弟子严禁御剑飞行",
+      "forbiddenPattern": "陆青[^。！？\n]{0,12}御剑飞行",
+      "activeChapters": {
+        "from": 1,
+        "to": 30
+      },
+      "exemptTerms": []
+    }
+  ],
+  "chapterSpec": {
+    "chapterNumber": 1,
+    "title": "夜叩东渠",
+    "coreSummary": "暴雨夜孙岳丢牌限期，陆青下渠撬暗槽得铜符。",
+    "requiredAnchors": [
+      "外门铁牌",
+      "铜符"
+    ],
+    "futureForbiddenTerms": [
+      "幽冥丹"
+    ]
+  },
+  "previousEndingBoundary": "",
+  "futureBlueprints": [
+    {
+      "chapterNumber": 2,
+      "title": "暗槽残印",
+      "coreSummary": "陆青用药露验铜符并查出丹房私印，躲过孙岳夜探。"
+    },
+    {
+      "chapterNumber": 3,
+      "title": "堂前对账",
+      "coreSummary": "执事堂对质，陆青当众抛出铜符与水渠泥样逼退孙岳。"
+    },
+    {
+      "chapterNumber": 12,
+      "title": "[REDACTED]炉",
+      "coreSummary": "陆青潜入后山石窟，坐实[REDACTED]截水私炼[REDACTED]的铁证。"
+    }
+  ],
+  "knowledgeLedger": [
+    {
+      "entity": "东渠灵泉失水真相",
+      "firstChapter": 1,
+      "readerKnown": "东渠灵泉连续三月少了三成，孙岳急着把锅扣在杂役头上",
+      "revealChapter": 12,
+      "revealed": false
+    }
+  ],
+  "characterSnapshots": {
+    "陆青": {
+      "name": "陆青",
+      "status": "active",
+      "location": "外门东渠茅棚",
+      "physicalState": "右虎口旧茧裂开，无内伤",
+      "inventory": [
+        "断柄铁铲",
+        "旧药露三滴",
+        "外门木牌"
+      ],
+      "lastSeenChapter": 0
+    },
+    "孙岳": {
+      "name": "孙岳",
+      "status": "active",
+      "location": "外门执事堂",
+      "physicalState": "炼气六层，完好",
+      "inventory": [
+        "外门铁牌",
+        "青铜雨伞"
+      ],
+      "lastSeenChapter": 0
+    },
+    "老赵": {
+      "name": "老赵",
+      "status": "deceased",
+      "location": "乱葬岗",
+      "physicalState": "已故",
+      "inventory": [],
+      "lastSeenChapter": 0
+    }
+  },
+  "foreshadowing": [
+    {
+      "id": "fs_ch1_copper_token",
+      "name": "渠底半枚铜符",
+      "plantedChapter": 1,
+      "status": "active",
+      "anchorTerm": "铜符",
+      "mustResolveByChapter": 3,
+      "note": "第 1 章从渠底撬出，须在第 3 章对账时亮出反将一军"
+    }
+  ],
+  "cadenceAnchor": {
+    "source": "genre",
+    "id": "classical-xianxia",
+    "genre": "classical-xianxia",
+    "subgenre": null,
+    "title": "古典仙侠烟火口述锚点",
+    "instruction": "【母语口述节奏锚点 · 仅学呼吸严禁抄词】请仔细体会下方示范片段的叙事呼吸：1) 多人戏将背景与利害藏在当面交锋里漏出（禁借角色之口全文朗读纸面单据，长说理须有打断），独处潜行或死斗戏则靠物理微阻力与动作跳帧推进（严禁为凑对白强拉无关角色演科普问答）；2) 核心实物直接重复本名，不硬换同义词，不堆砌十五字长定语；3) 自然混排纯动作叙述（N）、干脆的“说/道/问”（A）、无提示语快切对白（Q）与少量居中提示语（S），砍掉每句话前后的无推进微距道具走秀；4) 市井口语绝不背诵公文编号与全称表头。注意：严禁借用示范片段中的任何人物称谓、器物或具体情节！",
+    "sample": "丹房外的石阶还沾着夜露。看火的杂役抱一捆湿柴蹲在檐下，见人过来也没起身，只拿下巴指了指紧闭的铜门。\n杂役把铁钎横在膝头道：“别敲了，里头炉子刚封上。执事交代过，天亮前谁来都不给开条子，要领止血散，明儿早课后再来排队。”\n“等不到早课，”青年把腰间裂了口的木牌递过去，“后山抬下来两个师弟，腿上全是血口子，再拖两个时辰人就废了。”\n杂役低头扫了一眼那块木牌，没接。\n“有木牌也不顶用，库里就剩最后三瓶止血散，早让人打过招呼留着了。”\n青年收回手问：“谁打的招呼？我去前院找他对木牌。”"
+  },
+  "sceneModeAnchors": {
+    "instruction": "【按幕场景态微锚点 · 破除 2,000 字后中后段说明书衰减】开篇锚点负责定全章基调，而进入第 2-4 幕（尤其是 2,000 字后的技术实操、独行潜入、搏杀过招或礼法谈判幕）时，必须按当幕动作形态对齐下方对应场景态微切片的句长起伏与留白方式，严禁滑回“先……再……随后……”工序说明书。同样严禁借用微切片中的任何器物或情节：",
+    "modes": {
+      "clash_banter": {
+        "id": "clash_banter",
+        "title": "当面顶牛交锋微锚点",
+        "whenToUse": "多人当面对峙、追责或讨价还价幕：用半截抢白与俗语漏出利害，禁长因果句与全文念单据。",
+        "sample": "管事把账册往桌沿一推：“少半筐炭，今晚炉火就别想点。”\n“炭早叫前院领空了，”学徒没接账册，反手拎起墙角的湿木桶，“您要扣工钱只管记账，炉子真灭了，明早头一锅料交不出，谁去前堂回话？”\n管事盯着湿木桶，手指在封皮上停住。\n“后棚还剩两袋碎炭，自己去背。”"
+      },
+      "solo_suspense": {
+        "id": "solo_suspense",
+        "title": "孤行静场悬疑微锚点",
+        "whenToUse": "独行夜探、潜伏侦查或危机逼近幕：零对白，靠限知感官异变与物理微阻力硬切推进，禁强拉旁人科普。",
+        "sample": "廊下的油灯早灭了，风从门缝灌进来，带着股潮湿的铁锈味。\n他贴着砖墙挪到铜锁跟前，指尖刚搭上锁梁，指腹却沾了一层还没干透的冷油。前头刚有人开过铜锁。\n他立刻缩回手，把铁片压回袖口，没再碰门环，顺着墙根退到石缸后头。门里的木梯咔哒响了一声。"
+      },
+      "kinetic_craft_combat": {
+        "id": "kinetic_craft_combat",
+        "title": "高烈度死斗与跳帧手艺微锚点",
+        "whenToUse": "生死搏杀或精密手艺实操幕：砍掉 50% 中间常规 SOP 工序，靠手底微涩阻力与结果跳帧破除说明书腔。",
+        "sample": "刀锋擦着护栏上刮出一串火星。他没等旧力收尽，左肩往外一撞，扛开扑来的木盾，反手把短锥扎到木盾的裂口里，手腕使劲一拧。\n木茬崩裂，短锥卡在里头拔不出来。\n对面的横刀已劈到耳边。他当即松手弃了短锥，矮身滚到石槽底下，顺手抄起槽边的铁钎，迎着刀背架了上去。"
+      },
+      "formal_court": {
+        "id": "formal_court",
+        "title": "庙堂礼法机锋微锚点",
+        "whenToUse": "朝堂奏对、宗门议事或世家交涉幕：把威胁藏进规矩、旧例与半句留白里，禁百科公文与现代职场黑话。",
+        "sample": "堂上香炉只剩一缕细烟。老大人合上折子，没看阶下的人，只把木签搁回案头。\n他缓声道：“按旧例，误了期的折子本该往堂上送。今日还压在案头，你不知为何？”\n阶下的人伏低了身子：“下官愚钝。”\n“北边刚递来急报，”老大人端起冷茶，“补仓的差事还空着，就看你手里的粮单敢不敢填实数了。”"
+      }
+    }
+  },
+  "personalCraftCards": [
+    {
+      "id": "cold-open-rain-deadline",
+      "title": "夜雨立牌限时冷启动",
+      "sceneTag": "cold_open",
+      "genre": "classical-xianxia",
+      "sourceOrigin": "abstract-craft",
+      "summary": "开篇前 200 字不铺风景与身世履历，直接用实体物证与不可拖延的限时命令把主角推入生死险局。",
+      "beats": [
+        "前 120 字用拍门、甩铁牌等带声响的物理动作直接开场",
+        "把身份压制藏在对手不进门、不看人的举止和一句死限里",
+        "主角不靠心理独白解释险境，直接用手里工具和当面问话探底"
+      ],
+      "antiPatterns": [
+        "禁止开篇连写三段旁白背诵宗门格局或主角苦出身",
+        "禁止未解锁的幕后真凶名词提前漏进旁白"
+      ],
+      "updatedAt": "2026-12-16T00:00:00.000Z",
+      "scope": "project",
+      "filePath": "E:\\GoogleDriveDownload\\项目和简历\\我的小说\\inkbone\\demo\\herb-garden-ledger\\.inkbone\\cards\\cold-open-rain-deadline.json",
+      "isDefault": true,
+      "matchScore": 145
+    }
+  ]
+}
